@@ -7,7 +7,7 @@ UA = "tw-archive-random-probe/0.1 (+https://github.com)"
 CDX = "https://web.archive.org/cdx/search/cdx"
 ORIGIN = "https://example.github.io"
 PREFIXES = {
-    "photo": ("pbs.twimg.com/media/", re.compile(r"^https?://pbs\.twimg\.com/media/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$", re.I)),
+    "photo": ("pbs.twimg.com/media/", re.compile(r"^https?://pbs\.twimg\.com/media/[A-Za-z0-9_-]+(\.(jpg|jpeg|png|webp)(:[a-z]+)?)?(\?.*format=(jpg|jpeg|png|webp).*)?$", re.I)),
     "gif": ("video.twimg.com/tweet_video/", re.compile(r"^https?://video\.twimg\.com/tweet_video/[A-Za-z0-9_-]+\.mp4$", re.I)),
     "video": ("video.twimg.com/ext_tw_video/", re.compile(r"^https?://video\.twimg\.com/ext_tw_video/\d+/(pu|pr)/vid/(avc1/)?\d+x\d+/[A-Za-z0-9_-]+\.mp4$", re.I)),
     "amplify": ("video.twimg.com/amplify_video/", re.compile(r"^https?://video\.twimg\.com/amplify_video/\d+/vid/(avc1/)?\d+x\d+/[A-Za-z0-9_-]+\.mp4$", re.I)),
@@ -49,7 +49,7 @@ for kind, (prefix, pat) in PREFIXES.items():
         out["cdx"][kind] = info; continue
     pages = []
     cands = []
-    for p in random.sample(range(n), min(3, n)):
+    for p in random.sample(range(n), min(4, n)):
         time.sleep(2)
         q = urllib.parse.urlencode({"url": prefix, "matchType": "prefix", "fl": "timestamp,original,statuscode,mimetype",
                                     "page": p, "pageSize": 1})
@@ -59,9 +59,12 @@ for kind, (prefix, pat) in PREFIXES.items():
         for ln in lines:
             parts = ln.split(" ")
             if len(parts) < 3 or parts[2] != "200": continue
-            u = strip_port(parts[1].split("?")[0])
-            if pat.match(u): ok.append((parts[0], u))
-        uniq = sorted(set(u for _, u in ok))
+            u = strip_port(parts[1])
+            if kind != "photo": u = u.split("?")[0]
+            if pat.match(u) and (kind != "photo" or "." in u.split("/media/")[1].split("?")[0] or "format=" in u):
+                ok.append((parts[0], u))
+        uniq = sorted(set(re.sub(r"[.?:].*$", "", u.rsplit("/", 1)[1]) for _, u in ok))
+        r.setdefault("total", None)
         pg = pub(r) | {"page": p, "lines": len(lines), "matched_200": len(ok), "unique": len(uniq),
                        "first": lines[:2], "sample": uniq[:3]}
         exts = {}
@@ -70,7 +73,7 @@ for kind, (prefix, pat) in PREFIXES.items():
             if m: exts[m.group(1)] = exts.get(m.group(1), 0) + 1
         pg["exts"] = exts
         pages.append(pg)
-        print(kind, "page", {k: pg[k] for k in ("page", "status", "ttfb", "total", "bytes", "lines", "matched_200", "unique", "exts", "acao")}, flush=True)
+        print(kind, "page", {k: pg.get(k) for k in ("page", "status", "ttfb", "total", "bytes", "lines", "matched_200", "unique", "exts", "acao")}, flush=True)
         print("   first:", pg["first"], flush=True)
         seen = {}
         for ts, u in ok: seen.setdefault(u, ts)
