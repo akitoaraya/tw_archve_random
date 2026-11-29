@@ -1,8 +1,5 @@
 name: probe
 on:
-  push:
-    branches: [claude/twitter-archive-random-media-j60cvd]
-    paths: [tools/probe.py, tools/probe2.py, .github/workflows/probe.yml]
   workflow_dispatch:
 jobs:
   probe:
