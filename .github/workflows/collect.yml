@@ -1,0 +1,33 @@
+name: collect
+# Internet Archive の CDX API から URL 一覧を作り直して data/*.json をコミットする
+on:
+  schedule:
+    - cron: "17 19 * * 0"        # 毎週日曜 19:17 UTC（月曜 4:17 JST）。schedule は既定ブランチでだけ動く
+  workflow_dispatch:
+    inputs:
+      minutes: { description: "時間の上限（分）", default: "110" }
+      kinds: { description: "photo,gif,video のどれか", default: "photo,gif,video" }
+  push:
+    branches: [claude/twitter-archive-random-media-j60cvd]
+    paths: [tools/collect.py, .github/workflows/collect.yml]
+permissions:
+  contents: write
+concurrency:
+  group: collect
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/collect.py --minutes "${{ inputs.minutes || '110' }}" --kinds "${{ inputs.kinds || (github.event_name == 'push' && 'photo') || 'photo,gif,video' }}"
+      - name: commit data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Update media lists ($(date -u +%Y-%m-%d))"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 10; done
+          exit 1
