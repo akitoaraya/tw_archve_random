@@ -22,10 +22,10 @@ TW_GAP = 0.3         # video.twimg.com への確認の間隔（秒）
 
 KINDS = {
     #          CDX の prefix                                   今回読むページ数 1ページから取る数 保持する最大数
-    "photo": {"prefixes": ["pbs.twimg.com/media/"], "pages": 160, "take": 40, "cap": 24000},
-    "gif":   {"prefixes": ["video.twimg.com/tweet_video/"], "pages": 160, "take": 40, "cap": 12000},
+    "photo": {"prefixes": ["pbs.twimg.com/media/"], "pages": 160, "take": 60, "cap": 30000},
+    "gif":   {"prefixes": ["video.twimg.com/tweet_video/"], "pages": 160, "take": 120, "cap": 20000},
     "video": {"prefixes": ["video.twimg.com/ext_tw_video/", "video.twimg.com/amplify_video/"],
-              "pages": 220, "take": 25, "cap": 8000},
+              "pages": 220, "take": 60, "cap": 12000},
 }
 
 # 2026-11-29 に聞いたページ数（pageSize=1）。ページ数を聞けなかったときの最後の手段
@@ -252,11 +252,12 @@ def item_year(kind, it):
 
 def merge(kind, old, new, cap):
     seen, items = set(), []
-    for it in new + old:                    # 新しく集めたものを優先
+    scored = {item_key(kind, it): it for it in old if len(it) >= 3}
+    for it in new + old:                    # 新しく集めたものを優先（NSFW の点数があれば引き継ぐ）
         k = item_key(kind, it)
         if k not in seen:
             seen.add(k)
-            items.append(it)
+            items.append(scored.get(k, it))
     if len(items) > cap:
         # 古い分から無作為に減らす（新しい分は残す）。毎週少しずつ入れ替わる
         fresh = items[:len(new)]

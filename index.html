@@ -218,8 +218,13 @@
       <label class="chip"><input type="radio" name="media" value="gif"><span>GIF</span></label>
       <label class="chip"><input type="radio" name="media" value="video"><span>Video</span></label>
     </div></fieldset>
+    <fieldset class="group"><legend>NSFW</legend><div class="chips">
+      <label class="chip"><input type="radio" name="nsfw" value="show"><span>Show</span></label>
+      <label class="chip"><input type="radio" name="nsfw" value="hide"><span>Hide</span></label>
+      <label class="chip"><input type="radio" name="nsfw" value="only"><span>Only</span></label>
+    </div></fieldset>
     <button id="resetBtn" type="button" class="btn grey">元に戻す</button>
-    <p class="menu-note">GIF は音なしのループ、Video は音ありの動画です。<br>メニューを閉じると、選んだ内容で読み込み直します。</p>
+    <p class="menu-note">GIF は音なしのループ、Video は音ありの動画です。<br>メニューを閉じると、選んだ内容で読み込み直します。<br>NSFW は画像を見て機械で判定した目安です（すり抜けや誤判定があります）。Hide では、判定できなかったものも隠します。</p>
     <p class="menu-note" id="dataNote"></p>
   </form>
 </aside>
@@ -242,6 +247,11 @@ const ARCH_TIMEOUT = 25000;      // Archive の保存コピーは遅いことが
 const VIDEO_TIMEOUT = 20000;
 const MIN_SIDE = 50;
 const RECENT_MAX = 2000;         // 最近見た ID をこの数まで覚えて、読み込み直しても同じものを避ける
+const NSFW_KEY = "randomTwitter.nsfw";
+const NSFW_MODES = ["show", "hide", "only"];
+// 点数（0〜100）は GitHub Actions が NSFW.js で付ける（tools/nsfw/classify.mjs）。-1 = 判定できなかった
+const HIDE_MAX = 20;             // Hide：これより低いものだけ
+const ONLY_MIN = 60;             // Only：これ以上のものだけ
 const MEDIA_KEY = "randomTwitter.media", VOLUME_KEY = "randomTwitter.volume", RECENT_KEY = "randomTwitter.recent";
 const MEDIAS = ["mix", "image", "gif", "video"];
 const KINDS_OF = { mix: ["photo", "gif"], image: ["photo"], gif: ["gif"], video: ["video"] };
@@ -252,6 +262,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 // ===== state =====
 let media = "mix";
+let nsfwMode = "show";
 let gen = 0;                     // 設定を変えるたびに増やす。古い読み込みは捨てる
 const queue = [];                // 読み込み済みで、表示を待っているもの
 let loadingCount = 0;
@@ -314,6 +325,22 @@ function loadData(kind) {
   return data[kind];
 }
 
+// NSFW の設定に合う項目だけ（種類と設定ごとに一度だけ作る）
+const filtered = {};
+const nsfwOk = (it, mode = nsfwMode) => mode === "show" ? true
+  : mode === "hide" ? typeof it[2] === "number" && it[2] >= 0 && it[2] < HIDE_MAX
+  : typeof it[2] === "number" && it[2] >= ONLY_MIN;
+async function listFor(kind, mode = nsfwMode) {
+  const items = await loadData(kind);
+  const k = kind + "|" + mode;
+  if (!items.length) return items;
+  if (!filtered[k] || filtered[k].src !== items) {
+    filtered[k] = mode === "show" ? items : items.filter(it => nsfwOk(it, mode));
+    filtered[k].src = items;
+  }
+  return filtered[k];
+}
+
 // ===== recently seen (IDs only) =====
 let recent = [];
 try { recent = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); if (!Array.isArray(recent)) recent = []; } catch {}
@@ -328,12 +355,17 @@ async function pickCandidate(myGen) {
   const kinds = KINDS_OF[media];
   // mix：画像4に対して GIF 1くらい
   let kind = kinds.length === 1 ? kinds[0] : (Math.random() < 0.8 ? "photo" : "gif");
-  let items = await loadData(kind);
-  if (!items.length && kinds.length > 1) {   // 片方の一覧がまだ無いときは、ある方から
+  let items = await listFor(kind);
+  if (!items.length && kinds.length > 1) {   // 片方の一覧がまだ無い・合うものが無いときは、ある方から
     kind = kinds.find(k => k !== kind);
-    items = await loadData(kind);
+    items = await listFor(kind);
   }
-  if (myGen !== gen || !items.length) return null;
+  if (myGen !== gen) return null;
+  if (!items.length) {
+    const loaded = kinds.every(k => dataInfo[k]);
+    $("loadingText").textContent = loaded ? "この設定に合うものがまだありません" : "ローディング中……";
+    return null;
+  }
   for (let tries = 0; tries < 50; tries++) {
     const c = toCandidate(kind, items[Math.floor(Math.random() * items.length)]);
     if (!c || seen.has(c.key)) continue;
@@ -567,20 +599,24 @@ function onQueueChanged() {
 
 // ===== menu =====
 function initSettings() {
-  try { const m = localStorage.getItem(MEDIA_KEY); if (MEDIAS.includes(m)) media = m; } catch {}
+  try {
+    const m = localStorage.getItem(MEDIA_KEY); if (MEDIAS.includes(m)) media = m;
+    const n = localStorage.getItem(NSFW_KEY); if (NSFW_MODES.includes(n)) nsfwMode = n;
+  } catch {}
   paintMenu();
 }
 const menuForm = $("menuBody");
-function paintMenu(m = media) {
-  const r = menuForm.querySelector(`input[name=media][value=${m}]`);
-  if (r) r.checked = true;
-  $("menuBtn").classList.toggle("on", media !== "mix");
+function paintMenu(m = media, n = nsfwMode) {
+  const set = (name, v) => { const r = menuForm.querySelector(`input[name=${name}][value=${v}]`); if (r) r.checked = true; };
+  set("media", m); set("nsfw", n);
+  $("menuBtn").classList.toggle("on", media !== "mix" || nsfwMode !== "show");
 }
 function applyMenu() {
-  const v = (menuForm.querySelector("input[name=media]:checked") || {}).value;
-  if (!MEDIAS.includes(v) || v === media) return;
-  media = v;
-  try { localStorage.setItem(MEDIA_KEY, media); } catch {}
+  const pick = (name, list, cur) => { const v = (menuForm.querySelector(`input[name=${name}]:checked`) || {}).value; return list.includes(v) ? v : cur; };
+  const m = pick("media", MEDIAS, media), n = pick("nsfw", NSFW_MODES, nsfwMode);
+  if (m === media && n === nsfwMode) return;
+  media = m; nsfwMode = n;
+  try { localStorage.setItem(MEDIA_KEY, media); localStorage.setItem(NSFW_KEY, nsfwMode); } catch {}
   paintMenu();
   restart();
 }
@@ -592,18 +628,20 @@ function restart() {
   hideVideo();
   current = null; started = false; waiting = true;
   btn.disabled = true;
+  $("loadingText").textContent = "ローディング中……";
   showLoading();
   startWorkers();
 }
 async function paintDataNote() {
+  const mode = (menuForm.querySelector("input[name=nsfw]:checked") || {}).value || nsfwMode;
   const rows = [];
   for (const k of ["photo", "gif", "video"]) {
-    await loadData(k);
+    const list = await listFor(k, mode);
     const d = dataInfo[k];
-    if (d) rows.push(`${{ photo: "Image", gif: "GIF", video: "Video" }[k]} ${Number(d.count || 0).toLocaleString()} 件`);
+    if (d) rows.push(`${{ photo: "Image", gif: "GIF", video: "Video" }[k]} ${list.length.toLocaleString()} 件`);
   }
   const u = Object.values(dataInfo).map(d => d.updated).filter(Boolean).sort().pop();
-  $("dataNote").textContent = rows.length ? `一覧：${rows.join(" / ")}（${u ? u.slice(0, 10) : "?"} 更新）` : "一覧を読み込めませんでした。";
+  $("dataNote").textContent = rows.length ? `一覧${mode === "show" ? "" : `（NSFW ${mode === "hide" ? "Hide" : "Only"}）`}：${rows.join(" / ")}（${u ? u.slice(0, 10) : "?"} 更新）` : "一覧を読み込めませんでした。";
 }
 
 // ===== history drawer =====
@@ -657,7 +695,8 @@ $("histBtn").addEventListener("click", openHistory);
 $("closeDrawer").addEventListener("click", closeHistory);
 $("menuBtn").addEventListener("click", openMenu);
 $("closeMenu").addEventListener("click", closeMenu);
-$("resetBtn").addEventListener("click", () => paintMenu("mix"));
+$("resetBtn").addEventListener("click", () => { paintMenu("mix", "show"); paintDataNote(); });
+menuForm.addEventListener("change", paintDataNote);
 backdrop.addEventListener("click", () => { closeHistory(); closeMenu(); });
 
 btn.addEventListener("click", next);

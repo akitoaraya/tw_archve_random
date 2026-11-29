@@ -1,0 +1,13 @@
+{
+  "name": "tw-archive-random-nsfw",
+  "private": true,
+  "type": "module",
+  "description": "data/*.json の各項目に NSFW の点数を付ける（GitHub Actions 用）",
+  "dependencies": {
+    "@tensorflow/tfjs": "4.22.0",
+    "@tensorflow/tfjs-node": "4.22.0",
+    "buffer": "6.0.3",
+    "nsfwjs": "4.4.0",
+    "sharp": "0.35.5"
+  }
+}
