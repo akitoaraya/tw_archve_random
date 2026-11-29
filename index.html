@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e1e1e">
+<meta name="referrer" content="no-referrer">
+<title>Random Twitter</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font: 13px/1.4 "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", Meiryo, sans-serif; color: #333;
+    /* fixed layout: top bar / card — the card's footer (buttons) never moves */
+    display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr);
+    height: 100dvh; overflow: hidden;
+    background-color: #0c1a3a;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Ccircle cx='94' cy='41' r='0.8' fill='%23fff' opacity='0.66'/%3E%3Ccircle cx='36' cy='8' r='1' fill='%23fff' opacity='0.95'/%3E%3Ccircle cx='320' cy='306' r='0.6' fill='%23fff' opacity='0.69'/%3E%3Ccircle cx='144' cy='312' r='0.5' fill='%23fff' opacity='0.52'/%3E%3Ccircle cx='377' cy='10' r='1.3' fill='%23fff' opacity='0.87'/%3E%3Ccircle cx='320' cy='77' r='0.7' fill='%23fff' opacity='0.54'/%3E%3Ccircle cx='347' cy='384' r='0.7' fill='%23fff' opacity='0.41'/%3E%3Ccircle cx='242' cy='269' r='1' fill='%23fff' opacity='0.51'/%3E%3Ccircle cx='99' cy='112' r='1' fill='%23fff' opacity='0.90'/%3E%3Ccircle cx='3' cy='117' r='1.3' fill='%23fff' opacity='0.92'/%3E%3Ccircle cx='339' cy='203' r='0.8' fill='%23fff' opacity='0.63'/%3E%3Ccircle cx='115' cy='181' r='0.6' fill='%23fff' opacity='0.55'/%3E%3Ccircle cx='325' cy='17' r='0.5' fill='%23fff' opacity='0.65'/%3E%3Ccircle cx='399' cy='208' r='1.3' fill='%23fff' opacity='0.66'/%3E%3Ccircle cx='137' cy='399' r='0.6' fill='%23fff' opacity='0.39'/%3E%3Ccircle cx='365' cy='254' r='0.8' fill='%23fff' opacity='0.53'/%3E%3Ccircle cx='142' cy='299' r='0.7' fill='%23fff' opacity='0.76'/%3E%3Ccircle cx='79' cy='129' r='0.5' fill='%23fff' opacity='0.81'/%3E%3Ccircle cx='111' cy='233' r='0.6' fill='%23fff' opacity='0.43'/%3E%3Ccircle cx='374' cy='116' r='0.5' fill='%23fff' opacity='0.38'/%3E%3Ccircle cx='279' cy='358' r='0.7' fill='%23fff' opacity='0.83'/%3E%3Ccircle cx='384' cy='7' r='0.7' fill='%23fff' opacity='0.56'/%3E%3Ccircle cx='61' cy='261' r='1' fill='%23fff' opacity='0.79'/%3E%3Ccircle cx='31' cy='247' r='0.8' fill='%23fff' opacity='0.54'/%3E%3Ccircle cx='100' cy='240' r='0.6' fill='%23fff' opacity='0.57'/%3E%3Ccircle cx='4' cy='18' r='0.6' fill='%23fff' opacity='0.59'/%3E%3Ccircle cx='322' cy='399' r='1' fill='%23fff' opacity='0.41'/%3E%3Ccircle cx='393' cy='170' r='0.6' fill='%23fff' opacity='0.42'/%3E%3Ccircle cx='25' cy='295' r='1' fill='%23fff' opacity='0.79'/%3E%3Ccircle cx='60' cy='16' r='0.8' fill='%23fff' opacity='0.73'/%3E%3Ccircle cx='129' cy='14' r='1' fill='%23fff' opacity='0.54'/%3E%3Ccircle cx='399' cy='261' r='0.6' fill='%23fff' opacity='0.66'/%3E%3Ccircle cx='97' cy='164' r='0.5' fill='%23fff' opacity='0.49'/%3E%3Ccircle cx='177' cy='259' r='0.8' fill='%23fff' opacity='0.89'/%3E%3Ccircle cx='199' cy='13' r='0.7' fill='%23fff' opacity='0.51'/%3E%3Ccircle cx='210' cy='309' r='0.8' fill='%23fff' opacity='0.92'/%3E%3Ccircle cx='57' cy='21' r='0.7' fill='%23fff' opacity='0.72'/%3E%3Ccircle cx='396' cy='161' r='1.3' fill='%23fff' opacity='0.78'/%3E%3Ccircle cx='316' cy='298' r='0.8' fill='%23fff' opacity='0.60'/%3E%3Ccircle cx='172' cy='372' r='1' fill='%23fff' opacity='0.93'/%3E%3Ccircle cx='370' cy='135' r='1.3' fill='%23fff' opacity='0.66'/%3E%3Ccircle cx='360' cy='126' r='0.8' fill='%23fff' opacity='0.69'/%3E%3Ccircle cx='262' cy='274' r='0.7' fill='%23fff' opacity='0.57'/%3E%3Ccircle cx='157' cy='199' r='0.7' fill='%23fff' opacity='0.98'/%3E%3Ccircle cx='267' cy='18' r='1' fill='%23fff' opacity='0.43'/%3E%3Ccircle cx='387' cy='267' r='0.5' fill='%23fff' opacity='0.92'/%3E%3Ccircle cx='275' cy='186' r='0.8' fill='%23fff' opacity='0.84'/%3E%3Ccircle cx='371' cy='87' r='0.5' fill='%23fff' opacity='0.49'/%3E%3Ccircle cx='63' cy='244' r='0.7' fill='%23fff' opacity='0.43'/%3E%3Ccircle cx='324' cy='313' r='0.6' fill='%23fff' opacity='0.71'/%3E%3Ccircle cx='351' cy='81' r='1.3' fill='%23fff' opacity='0.75'/%3E%3Ccircle cx='327' cy='225' r='0.8' fill='%23fff' opacity='0.94'/%3E%3Ccircle cx='176' cy='32' r='1.3' fill='%23fff' opacity='0.74'/%3E%3Ccircle cx='196' cy='346' r='1' fill='%23fff' opacity='0.85'/%3E%3Ccircle cx='17' cy='32' r='1' fill='%23fff' opacity='0.94'/%3E%3Ccircle cx='119' cy='139' r='0.5' fill='%23fff' opacity='0.41'/%3E%3Ccircle cx='217' cy='152' r='0.7' fill='%23fff' opacity='0.60'/%3E%3Ccircle cx='303' cy='342' r='0.8' fill='%23fff' opacity='0.41'/%3E%3Ccircle cx='46' cy='248' r='0.7' fill='%23fff' opacity='0.68'/%3E%3Ccircle cx='174' cy='343' r='0.8' fill='%23fff' opacity='0.39'/%3E%3Ccircle cx='353' cy='78' r='0.7' fill='%23fff' opacity='0.95'/%3E%3Ccircle cx='191' cy='47' r='1' fill='%23fff' opacity='0.46'/%3E%3Ccircle cx='350' cy='71' r='0.6' fill='%23fff' opacity='0.56'/%3E%3Ccircle cx='344' cy='103' r='0.5' fill='%23fff' opacity='0.81'/%3E%3Ccircle cx='2' cy='125' r='1' fill='%23fff' opacity='0.42'/%3E%3Ccircle cx='314' cy='240' r='1' fill='%23fff' opacity='0.40'/%3E%3Ccircle cx='98' cy='339' r='0.7' fill='%23fff' opacity='0.50'/%3E%3Ccircle cx='72' cy='346' r='0.5' fill='%23fff' opacity='0.79'/%3E%3Ccircle cx='244' cy='125' r='0.8' fill='%23fff' opacity='0.86'/%3E%3Ccircle cx='227' cy='375' r='1' fill='%23fff' opacity='0.86'/%3E%3Ccircle cx='245' cy='177' r='0.6' fill='%23fff' opacity='0.51'/%3E%3Ccircle cx='239' cy='394' r='0.7' fill='%23fff' opacity='0.44'/%3E%3Ccircle cx='33' cy='58' r='1' fill='%23fff' opacity='0.47'/%3E%3Ccircle cx='361' cy='149' r='1' fill='%23fff' opacity='0.87'/%3E%3Ccircle cx='270' cy='353' r='0.5' fill='%23fff' opacity='0.61'/%3E%3Ccircle cx='374' cy='72' r='1.3' fill='%23fff' opacity='0.59'/%3E%3Ccircle cx='70' cy='353' r='1' fill='%23fff' opacity='0.36'/%3E%3Ccircle cx='380' cy='332' r='0.7' fill='%23fff' opacity='0.87'/%3E%3Ccircle cx='381' cy='63' r='1' fill='%23fff' opacity='0.99'/%3E%3Ccircle cx='264' cy='397' r='0.5' fill='%23fff' opacity='0.84'/%3E%3Ccircle cx='387' cy='47' r='1.3' fill='%23fff' opacity='0.66'/%3E%3Ccircle cx='355' cy='89' r='1.3' fill='%23fff' opacity='0.55'/%3E%3Ccircle cx='371' cy='162' r='1' fill='%23fff' opacity='0.50'/%3E%3Ccircle cx='196' cy='88' r='0.7' fill='%23fff' opacity='0.50'/%3E%3Ccircle cx='131' cy='251' r='0.8' fill='%23fff' opacity='0.93'/%3E%3Ccircle cx='160' cy='160' r='0.7' fill='%23fff' opacity='0.53'/%3E%3Ccircle cx='165' cy='5' r='0.6' fill='%23fff' opacity='0.93'/%3E%3Ccircle cx='183' cy='224' r='0.7' fill='%23fff' opacity='0.61'/%3E%3Ccircle cx='155' cy='11' r='1' fill='%23fff' opacity='0.39'/%3E%3Ccircle cx='390' cy='395' r='0.7' fill='%23fff' opacity='0.74'/%3E%3C/svg%3E") 0 0/400px 400px,
+      radial-gradient(ellipse at 75% 20%, rgba(60,150,230,.5), transparent 55%),
+      radial-gradient(ellipse at 15% 80%, rgba(40,80,200,.5), transparent 55%),
+      linear-gradient(#0c1a3a, #12284f 50%, #08122a);
+    background-attachment: fixed;
+  }
+
+  /* ---- top bar ---- */
+  .bar {
+    height: calc(42px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top);
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(#3a3a3a, #1e1e1e); border-bottom: 1px solid #000;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 1px 3px rgba(0,0,0,.4);
+  }
+  .bar h1 { margin: 0; font: bold 17px "Helvetica Neue", Arial, sans-serif; color: #eee; text-shadow: 0 -1px 0 #000; }
+  .bar h1 span { color: #7cc4f5; }
+  .bar { position: relative; }
+  /* menu button (three lines), right end of the bar */
+  #menuBtn {
+    position: absolute; right: 6px; bottom: 4px; width: 40px; height: 34px; padding: 0; border: 0; background: none;
+    display: grid; place-items: center; color: #bbb; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 4px;
+  }
+  #menuBtn svg { width: 22px; height: 22px; filter: drop-shadow(0 -1px 0 #000); }
+  #menuBtn:hover, #menuBtn:focus-visible { color: #eee; background: rgba(255,255,255,.06); }
+  #menuBtn:active { background: rgba(0,0,0,.3); }
+  /* a dot when something other than the defaults is chosen */
+  #menuBtn.on::after {
+    content: ""; position: absolute; top: 5px; right: 6px; width: 7px; height: 7px; border-radius: 50%;
+    background: #7cc4f5; box-shadow: 0 0 0 1px #1e1e1e, 0 0 4px #7cc4f5;
+  }
+
+  /* ---- card ---- */
+  .wrap { min-height: 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom)); display: flex; justify-content: center; }
+  .card {
+    flex: 1; max-width: 560px; min-width: 0; min-height: 0; display: flex; flex-direction: column;
+    background: #fff; border: 1px solid #bbb; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.35); overflow: hidden;
+  }
+  #stage {
+    position: relative; flex: 1; min-height: 0; margin: 10px; border: 1px solid #d4d4d4; border-radius: 4px;
+    background: #f4f4f4; box-shadow: inset 0 1px 3px rgba(0,0,0,.12); overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  /* min-width: 0 — a video with controls (Twitter's big mp4s) must not widen the card past the screen */
+  #photo, #video { width: 100%; height: 100%; min-width: 0; max-width: 100%; object-fit: contain; display: block; cursor: zoom-in; }
+  #photo[hidden], #video[hidden] { display: none; }
+  #link {
+    height: 22px; padding: 0 12px; font-size: 12px; color: #999; text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #link a { color: #1f7fc4; text-decoration: none; }
+  #link a:hover { text-decoration: underline; }
+  .foot { padding: 10px; border-top: 1px solid #e3e3e3; background: linear-gradient(#f9f9f9, #ececec); display: flex; gap: 8px; }
+
+  /* ---- glossy 2012 buttons ---- */
+  .btn {
+    height: 50px; border-radius: 5px; display: grid; place-items: center; cursor: pointer; padding: 0;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none;
+  }
+  .btn svg { width: 24px; height: 24px; }
+  .blue {
+    flex: 1; color: #fff; border: 1px solid #0f5a92;
+    background: linear-gradient(#6fbdf2, #2b97e0 50%, #1f86cf 51%, #1774b8);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 1px 2px rgba(0,0,0,.3);
+  }
+  .blue svg { filter: drop-shadow(0 -1px 0 rgba(0,0,0,.4)); }
+  .blue:active { background: linear-gradient(#1774b8, #1f86cf 50%, #2b97e0); box-shadow: inset 0 2px 4px rgba(0,0,0,.35); }
+  .blue:disabled { opacity: .6; cursor: default; }
+  .grey {
+    width: 54px; flex: none; color: #555; border: 1px solid #aaa;
+    background: linear-gradient(#fff, #e6e6e6); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(0,0,0,.2);
+  }
+  .grey svg { filter: drop-shadow(0 1px 0 #fff); }
+  .grey:active { background: linear-gradient(#dcdcdc, #f2f2f2); box-shadow: inset 0 2px 3px rgba(0,0,0,.2); }
+
+  /* ---- loading ---- */
+  #loading { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; color: #888; font-size: 13px; text-shadow: 0 1px 0 #fff; }
+  #loading[hidden] { display: none; }
+  .spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid #ccc; border-top-color: #2b97e0; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .gauge {
+    width: min(240px, 70%); height: 14px; border-radius: 7px; padding: 2px;
+    background: linear-gradient(#d9d9d9, #eee); border: 1px solid #bbb; box-shadow: inset 0 1px 2px rgba(0,0,0,.2);
+  }
+  #gaugeFill {
+    height: 100%; width: 0; border-radius: 5px; transition: width .35s ease-out;
+    background:
+      repeating-linear-gradient(-45deg, rgba(255,255,255,.18) 0 6px, transparent 6px 12px),
+      linear-gradient(#6fbdf2, #1f86cf);
+    background-size: 17px 17px, auto;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.4);
+    animation: stripes .6s linear infinite;
+  }
+  @keyframes stripes { to { background-position: 17px 0, 0 0; } }
+
+  /* ---- history drawer ---- */
+  #backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 20; }
+  #backdrop.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(360px, 86vw); z-index: 21;
+    background: #fff; border-left: 1px solid #999; box-shadow: -4px 0 20px rgba(0,0,0,.5);
+    display: flex; flex-direction: column;
+    transform: translateX(105%); transition: transform .38s cubic-bezier(.2, .9, .25, 1.12);
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: calc(8px + env(safe-area-inset-top)) 10px 8px 14px;
+    background: linear-gradient(#3a3a3a, #1e1e1e); border-bottom: 1px solid #000;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+  }
+  .drawer-head h2 { margin: 0; font-size: 16px; color: #eee; text-shadow: 0 -1px 0 #000; }
+  .drawer-head .btn { width: 44px; height: 44px; }
+  .drawer-head .btn svg { width: 20px; height: 20px; }
+  #histGrid {
+    flex: 1; overflow-y: auto; padding: 12px 12px calc(16px + env(safe-area-inset-bottom));
+    background: #f4f4f4; box-shadow: inset 0 1px 3px rgba(0,0,0,.1);
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: start;
+  }
+  /* square tiles via padding-top (aspect-ratio on <button> is unreliable in Safari) */
+  #histGrid button {
+    display: block; position: relative; width: 100%; height: 0; padding: calc(100% - 2px) 0 0; margin: 0; /* -2px = border */
+    border: 1px solid #ccc; border-radius: 4px; overflow: hidden; background: #fff; cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0,0,0,.2);
+  }
+  #histGrid img { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); object-fit: cover; display: block; }
+  #histGrid button.current { border-color: #1f86cf; box-shadow: 0 0 0 2px #2b97e0; }
+  /* ---- settings menu: groups of glossy toggle buttons (one choice per group) ---- */
+  #menuBody {
+    flex: 1; overflow-y: auto; padding: 4px 14px calc(18px + env(safe-area-inset-bottom));
+    background: #f4f4f4; box-shadow: inset 0 1px 3px rgba(0,0,0,.1);
+  }
+  .group { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .group legend { padding: 14px 0 6px; font-weight: bold; font-size: 12px; color: #666; text-shadow: 0 1px 0 #fff; }
+  .chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .chips.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chip { position: relative; display: block; -webkit-tap-highlight-color: transparent; }
+  .chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .chip span {
+    display: flex; align-items: center; justify-content: center; height: 38px; padding: 0 4px; border-radius: 5px;
+    font-size: 13px; font-weight: bold; color: #555; text-shadow: 0 1px 0 #fff; white-space: nowrap; overflow: hidden;
+    border: 1px solid #b4b4b4; background: linear-gradient(#fff, #e6e6e6); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(0,0,0,.15);
+  }
+  .chip input:active + span { background: linear-gradient(#dcdcdc, #f2f2f2); }
+  .chip input:checked + span {
+    color: #fff; text-shadow: 0 -1px 0 rgba(0,0,0,.35); border-color: #0f5a92;
+    background: linear-gradient(#6fbdf2, #2b97e0 50%, #1f86cf 51%, #1774b8);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 1px 2px rgba(0,0,0,.3);
+  }
+  .chip input:focus-visible + span { outline: 2px solid #2b97e0; outline-offset: 1px; }
+  .menu-note { margin: 16px 0 0; font-size: 11px; color: #999; line-height: 1.6; text-shadow: 0 1px 0 #fff; }
+  #resetBtn { margin-top: 18px; width: 100%; height: 38px; font-size: 13px; font-weight: bold; color: #666; }
+  .hist-empty { grid-column: 1 / -1; color: #999; font-size: 13px; text-align: center; padding: 40px 0; text-shadow: 0 1px 0 #fff; }
+
+  #viewer { position: fixed; inset: 0; background: rgba(0,0,0,.92); display: none; align-items: center; justify-content: center; z-index: 10; cursor: zoom-out; }
+  #viewer.open { display: flex; }
+  #viewer img, #viewer video { max-width: 98vw; max-height: 96vh; }
+  #viewer [hidden] { display: none; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Random <span>Twitter</span></h1>
+  <button id="menuBtn" aria-label="メニュー" aria-controls="menu" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>
+  </button>
+</div>
+
+<div class="wrap"><div class="card">
+  <div id="stage">
+    <img id="photo" alt="" referrerpolicy="no-referrer" hidden>
+    <video id="video" muted loop playsinline hidden></video>
+    <div id="loading">
+      <div class="spinner"></div>
+      <span id="loadingText">ローディング中……</span>
+      <div class="gauge" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div id="gaugeFill"></div></div>
+    </div>
+  </div>
+  <div id="link">&nbsp;</div>
+  <div class="foot">
+    <button id="next" class="btn blue" disabled aria-label="次へ">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
+    </button>
+    <button id="histBtn" class="btn grey" aria-label="履歴">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.34-5.66"/><path d="M4 4v5h5"/><path d="M12 8v4l2.5 2.5"/></svg>
+    </button>
+  </div>
+</div></div>
+
+<div id="backdrop"></div>
+<aside id="drawer" class="drawer" aria-label="履歴" aria-hidden="true">
+  <div class="drawer-head"><h2>履歴</h2><button id="closeDrawer" class="btn grey" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="histGrid"></div>
+</aside>
+<aside id="menu" class="drawer" aria-label="メニュー" aria-hidden="true">
+  <div class="drawer-head"><h2>メニュー</h2><button id="closeMenu" class="btn grey" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <form id="menuBody" onsubmit="return false">
+    <fieldset class="group"><legend>Image / Video</legend><div class="chips two">
+      <label class="chip"><input type="radio" name="media" value="mix"><span>Image + GIF</span></label>
+      <label class="chip"><input type="radio" name="media" value="image"><span>Image</span></label>
+      <label class="chip"><input type="radio" name="media" value="gif"><span>GIF</span></label>
+      <label class="chip"><input type="radio" name="media" value="video"><span>Video</span></label>
+    </div></fieldset>
+    <button id="resetBtn" type="button" class="btn grey">元に戻す</button>
+    <p class="menu-note">GIF は音なしのループ、Video は音ありの動画です。<br>メニューを閉じると、選んだ内容で読み込み直します。</p>
+    <p class="menu-note" id="dataNote"></p>
+  </form>
+</aside>
+
+<div id="viewer"><img alt="" referrerpolicy="no-referrer"><video muted loop playsinline controls hidden></video></div>
+
+<script>
+// Internet Archive（Wayback Machine）が保存した Twitter のメディアを、ランダムに1つずつ表示する。
+// URL の一覧は GitHub Actions が週1回 CDX API から作って data/*.json に置く（tools/collect.py）。
+// まず Twitter の配信元（pbs.twimg.com / video.twimg.com）から読み、読めなければ Archive の保存コピーを使う。
+// 端末に保存するのは、設定と「最近見た ID」の文字だけ。画像・動画は保存しない。
+
+// ===== settings =====
+const HLS_SRC = "https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js";
+const WB = "https://web.archive.org/web/";
+const QUEUE_MAX = { mix: 8, image: 8, gif: 5, video: 3 };
+const WORKERS = { mix: 3, image: 3, gif: 3, video: 2 };
+const ORIG_TIMEOUT = 8000;       // Twitter の配信元は速い（0.1〜1秒）
+const ARCH_TIMEOUT = 25000;      // Archive の保存コピーは遅いことがある
+const VIDEO_TIMEOUT = 20000;
+const MIN_SIDE = 50;
+const RECENT_MAX = 2000;         // 最近見た ID をこの数まで覚えて、読み込み直しても同じものを避ける
+const MEDIA_KEY = "randomTwitter.media", VOLUME_KEY = "randomTwitter.volume", RECENT_KEY = "randomTwitter.recent";
+const MEDIAS = ["mix", "image", "gif", "video"];
+const KINDS_OF = { mix: ["photo", "gif"], image: ["photo"], gif: ["gif"], video: ["video"] };
+
+const $ = (id) => document.getElementById(id);
+const photo = $("photo"), loading = $("loading"), linkBox = $("link"), btn = $("next");
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+// ===== state =====
+let media = "mix";
+let gen = 0;                     // 設定を変えるたびに増やす。古い読み込みは捨てる
+const queue = [];                // 読み込み済みで、表示を待っているもの
+let loadingCount = 0;
+let current = null, waiting = false, started = false;
+const histList = [];
+const data = {};                 // kind → Promise<items>
+const dataInfo = {};
+
+// ===== ids and dates =====
+// Twitter の ID は snowflake：(ID >> 22) + 1288834974657 がミリ秒の投稿日時。
+// 画像・GIF のメディアキー（15文字）も、先頭8バイトが snowflake になっている。
+const EPOCH = 1288834974657n;
+function snowflakeDate(n) {
+  try { return new Date(Number((BigInt(n) >> 22n) + EPOCH)); } catch { return null; }
+}
+function keyDate(key) {
+  try {
+    const bin = atob(key.replace(/-/g, "+").replace(/_/g, "/") + "=");
+    let n = 0n;
+    for (let i = 0; i < 8; i++) n = (n << 8n) | BigInt(bin.charCodeAt(i));
+    return snowflakeDate(n);
+  } catch { return null; }
+}
+const PHOTO_RE = /^media\/([A-Za-z0-9_-]{15})(?:\.(jpe?g|png|webp)(?::[a-z]+)?|\?(?:.*&)?format=(jpe?g|png|webp)(?:&.*)?)$/i;
+const VID_RE = /^(ext_tw_video|amplify_video)\/(\d{15,20})\//;
+
+// item → candidate
+function toCandidate(kind, it) {
+  const [ts, x] = it;
+  if (kind === "photo") {
+    const m = PHOTO_RE.exec(x);
+    if (!m) return null;
+    let fmt = (m[2] || m[3] || "jpg").toLowerCase();
+    if (fmt === "jpeg") fmt = "jpg";
+    return { kind, id: m[1], key: "p:" + m[1], ts, tail: x, fmt, date: keyDate(m[1]) };
+  }
+  if (kind === "gif") return { kind, id: x, key: "g:" + x, ts, date: keyDate(x) };
+  const m = VID_RE.exec(x);
+  if (!m) return null;
+  return { kind, id: m[2], key: "v:" + m[2], ts, path: x, hls: /\.m3u8$/.test(x), date: snowflakeDate(m[2]) };
+}
+const origOf = (c, size = "medium") => c.kind === "photo" ? `https://pbs.twimg.com/media/${c.id}?format=${c.fmt}&name=${size}`
+  : c.kind === "gif" ? `https://video.twimg.com/tweet_video/${c.id}.mp4` : `https://video.twimg.com/${c.path}`;
+const savedOf = (c) => c.kind === "photo" ? `https://pbs.twimg.com/${c.tail}` : origOf(c);
+const archOf = (c) => `${WB}${c.ts}id_/${savedOf(c)}`;       // 保存コピーそのもの（id_ = 書き換えなし）
+const waybackPage = (c) => `${WB}${c.ts}/${savedOf(c)}`;      // Wayback Machine の表示ページ
+const PLAY_THUMB = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#333"/><path d="M15 12l14 8-14 8z" fill="#bbb"/></svg>');
+const thumbOf = (c) => c.kind === "photo" ? (c.viaArch ? archOf(c) : origOf(c, "thumb"))
+  : c.kind === "gif" ? `https://pbs.twimg.com/tweet_video_thumb/${c.id}.jpg` : PLAY_THUMB;
+
+// ===== data (lists made by GitHub Actions) =====
+function loadData(kind) {
+  if (!data[kind]) data[kind] = fetch(`data/${kind}.json`, { cache: "no-cache" })
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(d => { dataInfo[kind] = d; return (d.items || []).filter(Array.isArray); })
+    .catch(() => { data[kind] = null; return []; });   // 次の機会にもう一度
+  return data[kind];
+}
+
+// ===== recently seen (IDs only) =====
+let recent = [];
+try { recent = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); if (!Array.isArray(recent)) recent = []; } catch {}
+const seen = new Set(recent);
+function remember(key) {
+  recent.push(key);
+  if (recent.length > RECENT_MAX) recent = recent.slice(-RECENT_MAX);
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(recent)); } catch {}
+}
+
+async function pickCandidate(myGen) {
+  const kinds = KINDS_OF[media];
+  // mix：画像4に対して GIF 1くらい
+  const kind = kinds.length === 1 ? kinds[0] : (Math.random() < 0.8 ? "photo" : "gif");
+  const items = await loadData(kind);
+  if (myGen !== gen || !items.length) return null;
+  for (let tries = 0; tries < 50; tries++) {
+    const c = toCandidate(kind, items[Math.floor(Math.random() * items.length)]);
+    if (!c || seen.has(c.key)) continue;
+    seen.add(c.key);
+    return c;
+  }
+  // ほとんど見てしまった：覚えている分を忘れて最初から
+  if (recent.length) { recent = []; seen.clear(); try { localStorage.removeItem(RECENT_KEY); } catch {} }
+  return null;
+}
+
+// ===== loading =====
+function loadImage(src, timeout) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.referrerPolicy = "no-referrer";
+    let done = false;
+    const finish = (ok) => {
+      if (done) return;
+      done = true; clearTimeout(t);
+      img.onload = img.onerror = null;
+      if (!ok) img.removeAttribute("src");
+      resolve(ok ? img : null);
+    };
+    const t = setTimeout(() => finish(false), timeout);
+    img.onload = () => {
+      if (img.naturalWidth < MIN_SIDE || img.naturalHeight < MIN_SIDE) return finish(false);
+      Promise.race([img.decode().catch(() => {}), sleep(3000)]).then(() => finish(true));
+    };
+    img.onerror = () => finish(false);
+    img.src = src;
+  });
+}
+function makeVideo() {
+  const v = document.createElement("video");
+  v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
+  v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
+  return v;
+}
+function stopVideo(v) {
+  if (!v) return;
+  try { if (v._hls) { v._hls.destroy(); v._hls = null; } } catch {}
+  try { v.pause(); v.removeAttribute("src"); v.load(); } catch {}
+}
+let hlsLib = null;
+function getHls() {
+  if (!hlsLib) hlsLib = new Promise((resolve) => {
+    if (window.Hls) return resolve(window.Hls.isSupported() ? window.Hls : null);
+    const sc = document.createElement("script");
+    sc.src = HLS_SRC; sc.async = true; sc.crossOrigin = "anonymous";
+    sc.onload = () => resolve(window.Hls && window.Hls.isSupported() ? window.Hls : null);
+    sc.onerror = () => { hlsLib = null; resolve(null); };
+    document.head.append(sc);
+  });
+  return hlsLib;
+}
+const nativeHls = () => !!document.createElement("video").canPlayType("application/vnd.apple.mpegurl");
+// m3u8：Safari はそのまま再生できる。ほかのブラウザは hls.js（video.twimg.com は CORS を許可している）
+function attachSource(v, c, src, onFatal) {
+  if (c.hls && !nativeHls() && window.Hls && window.Hls.isSupported()) {
+    const hls = new window.Hls({ maxBufferLength: 10, capLevelToPlayerSize: true });
+    v._hls = hls;
+    hls.on(window.Hls.Events.ERROR, (_, d) => { if (d && d.fatal && onFatal) onFatal(); });
+    hls.attachMedia(v);
+    hls.loadSource(src);
+    return true;
+  }
+  if (c.hls && !nativeHls()) return false;
+  v.src = src;
+  return true;
+}
+function loadVideo(c, src, timeout) {
+  return new Promise((resolve) => {
+    const v = makeVideo();
+    if (c.kind === "video") v.loop = false;
+    let done = false;
+    const finish = (ok) => {
+      if (done) return;
+      done = true; clearTimeout(t);
+      v.onloadeddata = v.onerror = null;
+      if (!ok) stopVideo(v);
+      else { v.pause(); if (v._hls) v._hls.stopLoad(); }   // 表示するまでは最初の部分だけ
+      resolve(ok ? v : null);
+    };
+    const t = setTimeout(() => finish(false), timeout);
+    v.onloadeddata = () => finish(v.videoWidth >= MIN_SIDE && v.videoHeight >= MIN_SIDE);
+    v.onerror = () => finish(false);
+    if (!attachSource(v, c, src, () => finish(false))) return finish(false);
+    v.play().catch(() => {});   // 再生を求めないと読み込まないブラウザがある（音なしなら許される）
+  });
+}
+// 配信元 → 保存コピーの順に試す。動画（音あり）は配信元だけ（収集時に確かめてある）
+async function load(c) {
+  if (c.kind === "video") {
+    if (c.hls && !nativeHls()) await getHls();
+    return loadVideo(c, origOf(c), VIDEO_TIMEOUT);
+  }
+  const one = (src, timeout) => c.kind === "photo" ? loadImage(src, timeout) : loadVideo(c, src, timeout);
+  let el = await one(origOf(c), ORIG_TIMEOUT);
+  if (!el) { el = await one(archOf(c), ARCH_TIMEOUT); if (el) c.viaArch = true; }
+  return el;
+}
+
+async function worker(myGen) {
+  while (myGen === gen) {
+    try {
+      if (queue.length + loadingCount >= QUEUE_MAX[media]) { await sleep(300); continue; }
+      const c = await pickCandidate(myGen);
+      if (!c) { await sleep(1000); continue; }
+      loadingCount++;
+      let el;
+      try { el = await load(c); } finally { loadingCount--; }
+      if (myGen !== gen) { dropMedia(el); return; }
+      checked++;
+      if (el) { c.ref = el; queue.push(c); onQueueChanged(); }
+      renderProgress();
+    } catch { await sleep(1000); }
+  }
+}
+function startWorkers() {
+  gen++;
+  for (let i = 0; i < WORKERS[media]; i++) worker(gen);
+}
+
+// ===== loading gauge =====
+let checked = 0, checkedAtStart = 0;
+function renderProgress() {
+  if (loading.hidden) return;
+  const creep = 1 - Math.exp(-(checked - checkedAtStart + 0.5) / 4);
+  $("gaugeFill").style.width = (queue.length ? 100 : Math.min(95, creep * 95)).toFixed(1) + "%";
+}
+setInterval(renderProgress, 500);
+function showLoading() {
+  checkedAtStart = checked;
+  photo.hidden = true;
+  hideVideo();
+  loading.hidden = false;
+  linkBox.innerHTML = "&nbsp;";
+  $("gaugeFill").style.width = "0%";
+  renderProgress();
+}
+
+// ===== display =====
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+const A = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
+function dropMedia(m) {
+  if (!m) return;
+  if (m.tagName === "VIDEO") stopVideo(m); else m.removeAttribute("src");
+}
+function loadVolume() {
+  try {
+    const v = JSON.parse(localStorage.getItem(VOLUME_KEY) || "{}") || {};
+    return { volume: v.volume >= 0 && v.volume <= 1 ? v.volume : 0.6, muted: v.muted === true };
+  } catch { return { volume: 0.6, muted: false }; }
+}
+let volTimer = 0;
+function saveVolume(v) {
+  clearTimeout(volTimer);
+  volTimer = setTimeout(() => { try { localStorage.setItem(VOLUME_KEY, JSON.stringify({ volume: v.volume, muted: v.muted })); } catch {} }, 300);
+}
+function hideVideo() {
+  const v = $("video");
+  stopVideo(v);
+  v.hidden = true;
+}
+async function show(c, fromHistory = false) {
+  current = c;
+  if (!fromHistory) { histList.push(c); remember(c.key); }
+  if (c.kind !== "photo") {
+    const old = $("video");
+    let v = c.ref;
+    if (!v) {        // 履歴から：新しく作り直す
+      v = makeVideo();
+      if (c.kind === "video") { if (c.hls && !nativeHls()) await getHls(); v.loop = false; }
+      attachSource(v, c, c.viaArch ? archOf(c) : origOf(c));
+    }
+    if (old !== v) {
+      stopVideo(old); v.id = "video";
+      if (c.kind === "gif") v.addEventListener("click", openViewer);
+      old.replaceWith(v);
+    }
+    v.hidden = false;
+    if (c.kind === "video") {
+      v.controls = true;
+      const vol = loadVolume();
+      v.volume = vol.volume; v.muted = vol.muted;
+      v.addEventListener("volumechange", () => { if (v._autoMuted) v._autoMuted = false; else saveVolume(v); });
+      if (v._hls) v._hls.startLoad();
+      // 直前に画面に触れていないと音ありの再生を断るブラウザがある：そのときは音なしで始める
+      v.play().catch(() => { if (!v.muted) { v._autoMuted = true; v.muted = true; } v.play().catch(() => {}); });
+    } else v.play().catch(() => {});
+    photo.hidden = true;
+    photo.removeAttribute("src");
+  } else {
+    hideVideo();
+    photo.src = c.viaArch ? archOf(c) : origOf(c);
+    photo.alt = c.id;
+    photo.hidden = false;
+  }
+  c.ref = null;
+  loading.hidden = true;
+  const label = c.kind === "photo" ? `pbs.twimg.com/media/${c.id}` : c.kind === "gif" ? `tweet_video/${c.id}` : `${c.path.split("/")[0]}/${c.id}`;
+  const parts = [A(c.viaArch ? archOf(c) : origOf(c, "orig"), label)];
+  if (c.date) parts.push(esc(c.date.toISOString().slice(0, 10)));
+  parts.push(A(waybackPage(c), c.viaArch ? "Archive（保存コピー）" : "Archive"));
+  linkBox.innerHTML = parts.join(" · ");
+  if (drawer.classList.contains("open")) renderHistory();
+}
+function next() {
+  if (queue.length) {
+    // 画面のものと違う年を優先する
+    const y = current && current.date ? current.date.getUTCFullYear() : null;
+    let i = queue.findIndex(c => !c.date || c.date.getUTCFullYear() !== y);
+    if (i < 0) i = 0;
+    waiting = false;
+    show(queue.splice(i, 1)[0]);
+    return;
+  }
+  if (!waiting) { waiting = true; showLoading(); }
+}
+function onQueueChanged() {
+  if (!started) { started = true; btn.disabled = false; }
+  if (waiting || !current) {
+    $("gaugeFill").style.width = "100%";
+    const g = gen;
+    setTimeout(() => { if (g === gen && (waiting || !current) && queue.length) next(); }, 150);
+  }
+}
+
+// ===== menu =====
+function initSettings() {
+  try { const m = localStorage.getItem(MEDIA_KEY); if (MEDIAS.includes(m)) media = m; } catch {}
+  paintMenu();
+}
+const menuForm = $("menuBody");
+function paintMenu(m = media) {
+  const r = menuForm.querySelector(`input[name=media][value=${m}]`);
+  if (r) r.checked = true;
+  $("menuBtn").classList.toggle("on", media !== "mix");
+}
+function applyMenu() {
+  const v = (menuForm.querySelector("input[name=media]:checked") || {}).value;
+  if (!MEDIAS.includes(v) || v === media) return;
+  media = v;
+  try { localStorage.setItem(MEDIA_KEY, media); } catch {}
+  paintMenu();
+  restart();
+}
+function restart() {
+  for (const c of queue) { dropMedia(c.ref); c.ref = null; seen.delete(c.key); }
+  queue.length = 0;
+  closeViewer();
+  photo.removeAttribute("src");
+  hideVideo();
+  current = null; started = false; waiting = true;
+  btn.disabled = true;
+  showLoading();
+  startWorkers();
+}
+async function paintDataNote() {
+  const rows = [];
+  for (const k of ["photo", "gif", "video"]) {
+    await loadData(k);
+    const d = dataInfo[k];
+    if (d) rows.push(`${{ photo: "Image", gif: "GIF", video: "Video" }[k]} ${Number(d.count || 0).toLocaleString()} 件`);
+  }
+  const u = Object.values(dataInfo).map(d => d.updated).filter(Boolean).sort().pop();
+  $("dataNote").textContent = rows.length ? `一覧：${rows.join(" / ")}（${u ? u.slice(0, 10) : "?"} 更新）` : "一覧を読み込めませんでした。";
+}
+
+// ===== history drawer =====
+const drawer = $("drawer"), backdrop = $("backdrop"), histGrid = $("histGrid");
+function renderHistory() {
+  histGrid.innerHTML = "";
+  if (!histList.length) { histGrid.innerHTML = '<div class="hist-empty">まだ履歴はありません</div>'; return; }
+  for (let i = histList.length - 1; i >= 0; i--) {
+    const c = histList[i];
+    const b = document.createElement("button");
+    b.setAttribute("aria-label", c.id);
+    if (c === current) b.className = "current";
+    const img = document.createElement("img");
+    img.referrerPolicy = "no-referrer"; img.loading = "lazy"; img.alt = "";
+    img.onerror = () => { img.onerror = null; img.src = PLAY_THUMB; };
+    img.src = thumbOf(c);
+    b.append(img);
+    b.onclick = () => { waiting = false; show(c, true); closeHistory(); };
+    histGrid.append(b);
+  }
+}
+function openHistory() {
+  renderHistory();
+  drawer.classList.add("open"); backdrop.classList.add("open");
+  drawer.setAttribute("aria-hidden", "false");
+  histGrid.scrollTop = 0;
+}
+function closeHistory() {
+  if (!drawer.classList.contains("open")) return;
+  drawer.classList.remove("open"); backdrop.classList.remove("open");
+  drawer.setAttribute("aria-hidden", "true");
+}
+const menu = $("menu");
+function openMenu() {
+  closeHistory();
+  paintMenu();
+  paintDataNote();
+  menu.classList.add("open"); backdrop.classList.add("open");
+  menu.setAttribute("aria-hidden", "false");
+  $("menuBtn").setAttribute("aria-expanded", "true");
+}
+function closeMenu() {
+  if (!menu.classList.contains("open")) return;
+  menu.classList.remove("open"); backdrop.classList.remove("open");
+  menu.setAttribute("aria-hidden", "true");
+  $("menuBtn").setAttribute("aria-expanded", "false");
+  if (menu.contains(document.activeElement)) document.activeElement.blur();
+  applyMenu();
+}
+$("histBtn").addEventListener("click", openHistory);
+$("closeDrawer").addEventListener("click", closeHistory);
+$("menuBtn").addEventListener("click", openMenu);
+$("closeMenu").addEventListener("click", closeMenu);
+$("resetBtn").addEventListener("click", () => paintMenu("mix"));
+backdrop.addEventListener("click", () => { closeHistory(); closeMenu(); });
+
+btn.addEventListener("click", next);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { closeViewer(); closeHistory(); closeMenu(); return; }
+  if (drawer.classList.contains("open") || menu.classList.contains("open")) return;
+  if ((e.target instanceof HTMLButtonElement || e.target instanceof HTMLInputElement || e.target instanceof HTMLVideoElement) && (e.key === " " || e.key === "Enter")) {
+    if (e.repeat) e.preventDefault();
+    return;
+  }
+  if ((e.key === " " || e.key === "Enter" || e.key === "ArrowRight") && !btn.disabled) {
+    e.preventDefault();
+    if (!e.repeat) next();
+  }
+});
+
+// ===== full-size viewer (images and GIFs) =====
+function openViewer() {
+  if (!current || current.kind === "video") return;
+  const v = $("viewer"), img = v.querySelector("img"), vid = v.querySelector("video");
+  if (current.kind === "gif") {
+    img.hidden = true; img.removeAttribute("src");
+    vid.hidden = false; vid.src = current.viaArch ? archOf(current) : origOf(current); vid.play().catch(() => {});
+  } else {
+    stopVideo(vid); vid.hidden = true;
+    img.hidden = false; img.src = current.viaArch ? archOf(current) : origOf(current, "orig");
+  }
+  v.classList.add("open");
+}
+function closeViewer() {
+  const v = $("viewer");
+  v.classList.remove("open");
+  v.querySelector("img").removeAttribute("src");
+  stopVideo(v.querySelector("video"));
+}
+photo.addEventListener("click", openViewer);
+$("video").addEventListener("click", openViewer);
+$("viewer").addEventListener("click", closeViewer);
+
+// ===== start =====
+initSettings();
+waiting = true;
+showLoading();
+startWorkers();
+</script>
+</body>
+</html>
