@@ -307,7 +307,10 @@ function loadData(kind) {
   if (!data[kind]) data[kind] = fetch(`data/${kind}.json`, { cache: "no-cache" })
     .then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(d => { dataInfo[kind] = d; return (d.items || []).filter(Array.isArray); })
-    .catch(() => { data[kind] = null; return []; });   // 次の機会にもう一度
+    .catch(() => {           // まだ無い・読めない：1分後にもう一度
+      setTimeout(() => { if (!dataInfo[kind]) data[kind] = null; }, 60000);
+      return [];
+    });
   return data[kind];
 }
 
@@ -324,8 +327,12 @@ function remember(key) {
 async function pickCandidate(myGen) {
   const kinds = KINDS_OF[media];
   // mix：画像4に対して GIF 1くらい
-  const kind = kinds.length === 1 ? kinds[0] : (Math.random() < 0.8 ? "photo" : "gif");
-  const items = await loadData(kind);
+  let kind = kinds.length === 1 ? kinds[0] : (Math.random() < 0.8 ? "photo" : "gif");
+  let items = await loadData(kind);
+  if (!items.length && kinds.length > 1) {   // 片方の一覧がまだ無いときは、ある方から
+    kind = kinds.find(k => k !== kind);
+    items = await loadData(kind);
+  }
   if (myGen !== gen || !items.length) return null;
   for (let tries = 0; tries < 50; tries++) {
     const c = toCandidate(kind, items[Math.floor(Math.random() * items.length)]);
