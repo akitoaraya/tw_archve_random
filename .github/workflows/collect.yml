@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/collect.py --minutes "${{ inputs.minutes || '110' }}" --kinds "${{ inputs.kinds || 'photo,gif,video' }}"
+      - run: python3 tools/collect.py --minutes "${{ inputs.minutes || '110' }}" --kinds "${{ inputs.kinds || (github.event_name == 'push' && 'photo') || 'photo,gif,video' }}"
       - name: commit data
         run: |
           git config user.name "github-actions[bot]"

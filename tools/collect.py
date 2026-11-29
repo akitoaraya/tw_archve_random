@@ -28,6 +28,10 @@ KINDS = {
               "pages": 220, "take": 25, "cap": 8000},
 }
 
+# 2026-11-29 に聞いたページ数（pageSize=1）。ページ数を聞けなかったときの最後の手段
+KNOWN_PAGES = {"pbs.twimg.com/media/": 13557721, "video.twimg.com/tweet_video/": 3145,
+               "video.twimg.com/ext_tw_video/": 123509, "video.twimg.com/amplify_video/": 69491}
+
 PHOTO_RE = re.compile(r"^media/([A-Za-z0-9_-]{15})(\.(jpe?g|png|webp)(:[a-z]+)?|\?(.*&)?format=(jpe?g|png|webp)(&.*)?)$", re.I)
 GIF_RE = re.compile(r"^tweet_video/([A-Za-z0-9_-]{15})\.mp4$")
 VID_RE = re.compile(r"^(ext_tw_video|amplify_video)/(\d{15,20})/(?:p[ur]/)?(vid|pl)/(?:avc1/)?(?:(\d+)x(\d+)/)?[A-Za-z0-9_-]+\.(mp4|m3u8)$")
@@ -43,8 +47,8 @@ def get(url, timeout=CDX_TIMEOUT, headers=None, maxbytes=None):
             return r.status, (r.read(maxbytes) if maxbytes else r.read())
     except urllib.error.HTTPError as e:
         return e.code, b""
-    except Exception:
-        return None, b""
+    except Exception as e:                  # タイムアウト・接続が切れた など
+        return type(e).__name__, b""
 
 
 def snowflake_ms(n):
@@ -71,17 +75,19 @@ class Cdx:
         self.fails = 0
         self.stats = {"ok": 0, "fail": 0, "sec": 0.0}
 
-    def num_pages(self, prefix):
-        for _ in range(3):
+    def num_pages(self, prefix, fallback=0):
+        """ページ数。聞けなかったときは前回の値（data/*.json に残す）を使う。"""
+        for i in range(5):
             q = urllib.parse.urlencode({"url": prefix, "matchType": "prefix", "showNumPages": "true", "pageSize": 1})
-            s, b = get(f"{CDX}?{q}", timeout=60)
+            s, b = get(f"{CDX}?{q}", timeout=120)
             if s == 200:
                 try:
                     return int(b.decode().strip())
                 except ValueError:
                     pass
-            time.sleep(30)
-        return 0
+            log(f"    numPages {prefix}: status={s}")
+            time.sleep(20 * (i + 1))
+        return fallback
 
     def page(self, prefix, n):
         q = urllib.parse.urlencode({"url": prefix, "matchType": "prefix", "fl": "timestamp,original,statuscode,mimetype",
@@ -97,7 +103,7 @@ class Cdx:
         self.stats["fail"] += 1
         self.fails += 1
         log(f"    page {n}: status={s} after {dt:.0f}s")
-        if s in (429, 503) or self.fails >= 3:
+        if s in (429, 503, 502, 504) or self.fails >= 3:
             wait = min(300, 30 * self.fails)     # 混んでいる・制限に当たったときは長めに待つ
             log(f"    backing off {wait}s")
             time.sleep(wait)
@@ -215,12 +221,16 @@ def from_video_page(rows, take, vstats):
     return out, len(vids)
 
 
-def load(kind):
+def load_doc(kind):
     try:
         with open(os.path.join(DATA, f"{kind}.json")) as f:
-            return json.load(f).get("items", [])
+            return json.load(f)
     except (OSError, ValueError):
-        return []
+        return {}
+
+
+def load(kind):
+    return load_doc(kind).get("items", [])
 
 
 def item_key(kind, it):
@@ -285,7 +295,8 @@ def main():
     plan = {}
     for kind in kinds:
         cfg = KINDS[kind]
-        sizes = [(p, cdx.num_pages(p)) for p in cfg["prefixes"]]
+        known = {**KNOWN_PAGES, **load_doc(kind).get("numPages", {})}
+        sizes = [(p, cdx.num_pages(p, known.get(p, 0))) for p in cfg["prefixes"]]
         log(f"{kind}: pages {sizes}")
         time.sleep(CDX_GAP)
         sizes = [(p, n) for p, n in sizes if n > 0]
@@ -327,7 +338,7 @@ def main():
             log(f"  {kind}: nothing new, file left as is")
             continue
         items = merge(kind, load(kind), p["new"], KINDS[kind]["cap"])
-        save(kind, items, {"lastRun": {"pagesRead": p["read"], "new": len(p["new"])}})
+        save(kind, items, {"numPages": dict(p["sizes"]), "lastRun": {"pagesRead": p["read"], "new": len(p["new"])}})
 
 
 if __name__ == "__main__":
