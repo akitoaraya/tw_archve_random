@@ -18,6 +18,7 @@ CDX = "https://web.archive.org/cdx/search/cdx"
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
 CDX_GAP = 4          # CDX への問い合わせの間隔（秒）
 CDX_TIMEOUT = 90
+MAX_FAILS_IN_A_ROW = 8   # 続けてこれだけ失敗したら、その回の収集をやめる
 TW_GAP = 0.3         # video.twimg.com への確認の間隔（秒）
 
 KINDS = {
@@ -75,6 +76,7 @@ class Cdx:
     def __init__(self, deadline):
         self.deadline = deadline
         self.fails = 0
+        self.stop = None      # これが入ったら、その回の収集をやめる（理由）
         self.stats = {"ok": 0, "fail": 0, "sec": 0.0}
 
     def num_pages(self, prefix, fallback=0):
@@ -110,7 +112,14 @@ class Cdx:
         self.stats["fail"] += 1
         self.fails += 1
         log(f"    page {n}: status={s} after {dt:.0f}s")
-        if s in (429, 503, 502, 504) or self.fails >= 3:
+        # 安全装置：「回数が多すぎる」と言われたら、その回はすぐやめる。失敗が続くときも早めに切り上げる
+        if s == 429:
+            self.stop = "429 Too Many Requests"
+            return None
+        if self.fails >= MAX_FAILS_IN_A_ROW:
+            self.stop = f"{self.fails} failures in a row"
+            return None
+        if s in (503, 502, 504) or self.fails >= 3:
             wait = min(300, 30 * self.fails)     # 混んでいる・制限に当たったときは長めに待つ
             log(f"    backing off {wait}s")
             time.sleep(wait)
@@ -318,9 +327,9 @@ def main():
 
     vstats = {"ok": 0, "ng": 0}
     # 種類を順番に回して、時間切れでもどれも少しずつ集まるようにする
-    while plan and time.time() < deadline and any(p["left"] > 0 for p in plan.values()):
+    while plan and time.time() < deadline and not cdx.stop and any(p["left"] > 0 for p in plan.values()):
         for kind, p in plan.items():
-            if p["left"] <= 0 or time.time() >= deadline:
+            if p["left"] <= 0 or time.time() >= deadline or cdx.stop:
                 continue
             p["left"] -= 1
             total = sum(n for _, n in p["sizes"])
@@ -345,6 +354,8 @@ def main():
             p["found"] += n_found
             log(f"  {kind} {prefix} page {r}: rows {len(rows)}, distinct {n_found}, kept {len(got)}  (total new {len(p['new'])})")
 
+    if cdx.stop:
+        log(f"STOPPED EARLY: {cdx.stop} (what was collected so far is saved)")
     log(f"cdx: {cdx.stats}, video check: {vstats}")
     for kind, p in plan.items():
         if not p["new"]:

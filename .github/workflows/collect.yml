@@ -2,12 +2,13 @@ name: collect
 # Internet Archive の CDX API から URL 一覧を作り直し、NSFW の点数を付けて data/*.json をコミットする
 on:
   schedule:
-    - cron: "17 19 * * 0,3"      # 毎週日曜・水曜 19:17 UTC（月曜・木曜 4:17 JST）。schedule は既定ブランチでだけ動く
+    - cron: "17 19 * * *"        # 毎日 19:17 UTC（日本時間 毎朝 4:17）。schedule は既定ブランチでだけ動く
+    # Archive への負担を抑えるため、1日1回・1本ずつ。一覧が上限に近づいたら週2回（"17 19 * * 0,3"）に戻す
   workflow_dispatch:
     inputs:
-      minutes: { description: "収集の時間の上限（分）", default: "100" }
+      minutes: { description: "収集の時間の上限（分）", default: "150" }
       kinds: { description: "photo,gif,video のどれか（空なら判定だけ）", default: "photo,gif,video" }
-      classify_minutes: { description: "NSFW 判定の時間の上限（分）", default: "40" }
+      classify_minutes: { description: "NSFW 判定の時間の上限（分）", default: "60" }
 permissions:
   contents: write
 concurrency:
@@ -21,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: collect
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.kinds != '' }}
-        run: python3 tools/collect.py --minutes "${{ inputs.minutes || '100' }}" --kinds "${{ inputs.kinds || 'photo,gif,video' }}"
+        run: python3 tools/collect.py --minutes "${{ inputs.minutes || '150' }}" --kinds "${{ inputs.kinds || 'photo,gif,video' }}"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -31,7 +32,7 @@ jobs:
         run: |
           command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
           npm ci --prefix tools/nsfw --no-audit --no-fund
-          node tools/nsfw/classify.mjs --minutes "${{ inputs.classify_minutes || '40' }}"
+          node tools/nsfw/classify.mjs --minutes "${{ inputs.classify_minutes || '60' }}"
       - name: commit data
         run: |
           git config user.name "github-actions[bot]"
