@@ -53,7 +53,7 @@ function frame(url, sec) {
   });
 }
 
-async function imagesOf(kind, it) {
+async function imagesOf(kind, it, oneFrame = false) {
   if (kind === "photo") {
     const m = PHOTO_RE.exec(it[1]);
     if (!m) return [];
@@ -69,7 +69,7 @@ async function imagesOf(kind, it) {
   }
   const url = `https://video.twimg.com/${it[1]}`;
   const out = [];
-  for (const sec of [1, 4]) {
+  for (const sec of oneFrame ? [1] : [1, 4]) {
     const b = await frame(url, sec);
     if (b) out.push(b);
   }
@@ -115,7 +115,8 @@ async function classifyKind(kind) {
   const worker = async () => {
     while (i < todo.length && Date.now() < deadline) {
       const it = todo[i++];
-      const imgs = await imagesOf(kind, it);
+      // 点数がもうあって指紋だけ足すものは、動画も1コマで済ませる
+      const imgs = await imagesOf(kind, it, it.length >= 3 && it[2] >= 0);
       let s = -1;
       for (const b of imgs) {
         const v = await score(b);
@@ -127,7 +128,8 @@ async function classifyKind(kind) {
       await sleep(100);
     }
   };
-  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  // 動画は ffmpeg が通信を待つ時間が長いので、多めに並べる
+  await Promise.all(Array.from({ length: kind === "video" ? CONCURRENCY * 2 : CONCURRENCY }, worker));
   // 集計（点数の分布）
   const scored = doc.items.filter(it => it.length >= 3);
   const unknown = scored.filter(it => it[2] < 0).length;
@@ -145,7 +147,8 @@ async function classifyKind(kind) {
 }
 
 model = await nsfw.load("MobileNetV2");
-for (const kind of ["video", "gif", "photo"]) {
+// 速く終わる写真・GIF から（動画は1件に数秒かかる）
+for (const kind of ["photo", "gif", "video"]) {
   if (Date.now() >= deadline) break;
   await classifyKind(kind);
 }
