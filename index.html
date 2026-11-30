@@ -607,7 +607,7 @@ async function show(c, fromHistory = false) {
   const label = c.kind === "photo" ? `pbs.twimg.com/media/${c.id}` : c.kind === "gif" ? `tweet_video/${c.id}` : `${c.path.split("/")[0]}/${c.id}`;
   const parts = [A(c.viaArch ? archOf(c) : origOf(c, "orig"), label)];
   if (c.date) parts.push(esc(c.date.toISOString().slice(0, 10)));
-  parts.push(A(waybackPage(c), c.viaArch ? "Archive（保存コピー）" : "Archive"));
+  if (c.ts) parts.push(A(waybackPage(c), c.viaArch ? "Archive（保存コピー）" : "Archive"));   // Reddit から見つけた動画には保存日時が無い
   linkBox.innerHTML = parts.join(" · ");
   if (drawer.classList.contains("open")) renderHistory();
 }
