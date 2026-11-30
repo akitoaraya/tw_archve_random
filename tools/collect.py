@@ -47,7 +47,9 @@ def get(url, timeout=CDX_TIMEOUT, headers=None, maxbytes=None):
             return r.status, (r.read(maxbytes) if maxbytes else r.read())
     except urllib.error.HTTPError as e:
         return e.code, b""
-    except Exception as e:                  # タイムアウト・接続が切れた など
+    except urllib.error.URLError as e:      # 接続できない・途中で切れた など（理由も残す）
+        return f"URLError({str(e.reason)[:60]})", b""
+    except Exception as e:                  # タイムアウト など
         return type(e).__name__, b""
 
 
@@ -94,6 +96,11 @@ class Cdx:
                                     "page": n, "pageSize": 1})
         t0 = time.time()
         s, b = get(f"{CDX}?{q}")
+        if isinstance(s, str) and s.startswith("URLError"):
+            # 接続が切れたとき：少し待って同じページを一度だけ取り直す
+            log(f"    page {n}: {s}, retrying once")
+            time.sleep(10)
+            s, b = get(f"{CDX}?{q}")
         dt = time.time() - t0
         self.stats["sec"] += dt
         if s == 200 and b:

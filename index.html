@@ -252,6 +252,7 @@ const NSFW_MODES = ["show", "hide", "only"];
 // 点数（0〜100）は GitHub Actions が NSFW.js で付ける（tools/nsfw/classify.mjs）。-1 = 判定できなかった
 const HIDE_MAX = 20;             // Hide：これより低いものだけ
 const ONLY_MIN = 60;             // Only：これ以上のものだけ
+const FP_KEY = "randomTwitter.recentFp", FP_MAX = 3000, FP_NEAR = 4;
 const MEDIA_KEY = "randomTwitter.media", VOLUME_KEY = "randomTwitter.volume", RECENT_KEY = "randomTwitter.recent";
 const MEDIAS = ["mix", "image", "gif", "video"];
 const KINDS_OF = { mix: ["photo", "gif"], image: ["photo"], gif: ["gif"], video: ["video"] };
@@ -291,6 +292,11 @@ const VID_RE = /^(ext_tw_video|amplify_video)\/(\d{15,20})\//;
 
 // item → candidate
 function toCandidate(kind, it) {
+  const c = toCandidate0(kind, it);
+  if (c) c.fp = typeof it[3] === "string" ? it[3] : "";
+  return c;
+}
+function toCandidate0(kind, it) {
   const [ts, x] = it;
   if (kind === "photo") {
     const m = PHOTO_RE.exec(x);
@@ -351,6 +357,28 @@ function remember(key) {
   try { localStorage.setItem(RECENT_KEY, JSON.stringify(recent)); } catch {}
 }
 
+// 画像の指紋（dHash）：最近見たものとほぼ同じ（ずれが FP_NEAR ビット以内）なら出さない。
+// 同じ画像を別の ID で上げ直したものを避けるため。単色に近い画像（ビットがほとんど 0 か 1）は比べない
+let recentFp = [];
+try { recentFp = JSON.parse(localStorage.getItem(FP_KEY) || "[]"); if (!Array.isArray(recentFp)) recentFp = []; } catch {}
+const pop32 = (v) => { v -= (v >>> 1) & 0x55555555; v = (v & 0x33333333) + ((v >>> 2) & 0x33333333); return (((v + (v >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; };
+const fpParts = (h) => [parseInt(h.slice(0, 8), 16), parseInt(h.slice(8, 16), 16)];
+const fpUsable = (h) => { if (!/^[0-9a-f]{16}$/.test(h || "")) return false; const [a, b] = fpParts(h), n = pop32(a) + pop32(b); return n >= 6 && n <= 58; };
+let recentFpParts = recentFp.filter(fpUsable).map(fpParts);
+let pendingFpParts = [];          // 読み込み中・表示待ちのもの（まだ見ていない）
+function nearSeen(h) {
+  if (!fpUsable(h)) return false;
+  const [a, b] = fpParts(h);
+  const near = ([x, y]) => pop32(a ^ x) + pop32(b ^ y) <= FP_NEAR;
+  return recentFpParts.some(near) || pendingFpParts.some(near);
+}
+function rememberFp(h) {
+  if (!fpUsable(h)) return;
+  recentFp.push(h); recentFpParts.push(fpParts(h));
+  if (recentFp.length > FP_MAX) { recentFp = recentFp.slice(-FP_MAX); recentFpParts = recentFpParts.slice(-FP_MAX); }
+  try { localStorage.setItem(FP_KEY, JSON.stringify(recentFp)); } catch {}
+}
+
 async function pickCandidate(myGen) {
   const kinds = KINDS_OF[media];
   // mix：画像4に対して GIF 1くらい
@@ -372,10 +400,15 @@ async function pickCandidate(myGen) {
     const c = toCandidate(kind, items[Math.floor(Math.random() * items.length)]);
     if (!c || seen.has(c.key)) continue;
     seen.add(c.key);
+    if (nearSeen(c.fp)) continue;          // 見た目がほぼ同じものを最近見た
+    if (fpUsable(c.fp)) pendingFpParts.push(fpParts(c.fp));
     return c;
   }
   // ほとんど見てしまった：覚えている分を忘れて最初から
-  if (recent.length) { recent = []; seen.clear(); try { localStorage.removeItem(RECENT_KEY); } catch {} }
+  if (recent.length || recentFp.length) {
+    recent = []; seen.clear(); recentFp = []; recentFpParts = [];
+    try { localStorage.removeItem(RECENT_KEY); localStorage.removeItem(FP_KEY); } catch {}
+  }
   return null;
 }
 
@@ -537,7 +570,7 @@ function hideVideo() {
 }
 async function show(c, fromHistory = false) {
   current = c;
-  if (!fromHistory) { histList.push(c); remember(c.key); }
+  if (!fromHistory) { histList.push(c); remember(c.key); rememberFp(c.fp); }
   if (c.kind !== "photo") {
     const old = $("video");
     let v = c.ref;
@@ -624,6 +657,7 @@ function applyMenu() {
 }
 function restart() {
   for (const c of queue) { dropMedia(c.ref); c.ref = null; seen.delete(c.key); }
+  pendingFpParts = [];
   queue.length = 0;
   closeViewer();
   photo.removeAttribute("src");
