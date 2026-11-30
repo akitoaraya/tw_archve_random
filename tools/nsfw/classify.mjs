@@ -10,6 +10,10 @@
 // 取れなかったものは -1（判定できない）。画像はメモリの中で使うだけで、保存しない。
 //
 // 点数 = 100 × (Porn + Hentai + 0.5 × Sexy)   ※ NSFW.js（MobileNetV2）の確率
+//
+// 4番目の要素は画像の指紋（dHash、16桁の16進数）。9×8 に縮めた白黒画像で、となり合う明るさの大小を並べたもの。
+// 同じ画像を別の ID で上げ直したものは同じ指紋になりやすいので、サイトは同じ指紋を続けて出さない。
+// 画像が取れなかったものは ""。
 import * as tf from "@tensorflow/tfjs-node";
 import * as nsfw from "nsfwjs";
 import sharp from "sharp";
@@ -49,7 +53,7 @@ function frame(url, sec) {
   });
 }
 
-async function imagesOf(kind, it) {
+async function imagesOf(kind, it, oneFrame = false) {
   if (kind === "photo") {
     const m = PHOTO_RE.exec(it[1]);
     if (!m) return [];
@@ -65,7 +69,7 @@ async function imagesOf(kind, it) {
   }
   const url = `https://video.twimg.com/${it[1]}`;
   const out = [];
-  for (const sec of [1, 4]) {
+  for (const sec of oneFrame ? [1] : [1, 4]) {
     const b = await frame(url, sec);
     if (b) out.push(b);
   }
@@ -85,33 +89,55 @@ async function score(buf) {
   } catch { return null; }
 }
 
+async function dhash(buf) {
+  try {
+    const px = await sharp(buf, { animated: false }).grayscale().resize(9, 8, { fit: "fill" }).raw().toBuffer();
+    let h = "";
+    for (let y = 0; y < 8; y++) {
+      let v = 0;
+      for (let x = 0; x < 8; x++) v = (v << 1) | (px[y * 9 + x] > px[y * 9 + x + 1] ? 1 : 0);
+      h += v.toString(16).padStart(2, "0");
+    }
+    return h;
+  } catch { return ""; }
+}
+
 async function classifyKind(kind) {
   const file = path.join(DATA, `${kind}.json`);
   let doc;
   try { doc = JSON.parse(readFileSync(file, "utf8")); } catch { console.log(`${kind}: no list`); return; }
-  const todo = doc.items.filter(it => it.length < 3);
-  console.log(`${kind}: ${doc.items.length} items, ${todo.length} without a score`);
+  // 画像の取れなかったもの（点数 -1）は指紋も作れない
+  for (const it of doc.items) if (it.length === 3 && it[2] < 0) it[3] = "";
+  // 点数の無いものを先に、点数はあるが指紋の無いものを後に
+  const todo = [...doc.items.filter(it => it.length < 3), ...doc.items.filter(it => it.length === 3)];
+  console.log(`${kind}: ${doc.items.length} items, ${todo.length} without a score or a fingerprint`);
   let i = 0, done = 0;
   const worker = async () => {
     while (i < todo.length && Date.now() < deadline) {
       const it = todo[i++];
-      const imgs = await imagesOf(kind, it);
+      // 点数がもうあって指紋だけ足すものは、動画も1コマで済ませる
+      const imgs = await imagesOf(kind, it, it.length >= 3 && it[2] >= 0);
       let s = -1;
       for (const b of imgs) {
         const v = await score(b);
         if (v != null) s = Math.max(s, v);
       }
-      it[2] = s;
+      if (it.length < 3 || it[2] < 0) it[2] = s;   // 点数がもうあれば、そのまま
+      it[3] = imgs.length ? await dhash(imgs[0]) : "";
       if (++done % 200 === 0) console.log(`  ${kind}: ${done}/${todo.length}`);
       await sleep(100);
     }
   };
-  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  // 動画は ffmpeg が通信を待つ時間が長いので、多めに並べる
+  await Promise.all(Array.from({ length: kind === "video" ? CONCURRENCY * 2 : CONCURRENCY }, worker));
   // 集計（点数の分布）
   const scored = doc.items.filter(it => it.length >= 3);
   const unknown = scored.filter(it => it[2] < 0).length;
   const hist = [0, 0, 0, 0, 0];
   for (const it of scored) if (it[2] >= 0) hist[Math.min(4, Math.floor(it[2] / 20))]++;
+  const fp = doc.items.filter(it => it[3]).map(it => it[3]);
+  doc.fingerprints = { count: fp.length, distinct: new Set(fp).size };
+  console.log(`  ${kind}: fingerprints ${fp.length}, distinct ${new Set(fp).size}`);
   doc.nsfw = { model: "nsfwjs 4.4.0 MobileNetV2", formula: "100*(Porn+Hentai+0.5*Sexy)",
     scored: scored.length - unknown, unknown, notYet: doc.items.length - scored.length,
     histogram20: hist };
@@ -121,7 +147,8 @@ async function classifyKind(kind) {
 }
 
 model = await nsfw.load("MobileNetV2");
-for (const kind of ["video", "gif", "photo"]) {
+// 速く終わる写真・GIF から（動画は1件に数秒かかる）
+for (const kind of ["photo", "gif", "video"]) {
   if (Date.now() >= deadline) break;
   await classifyKind(kind);
 }

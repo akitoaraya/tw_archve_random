@@ -18,14 +18,15 @@ CDX = "https://web.archive.org/cdx/search/cdx"
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
 CDX_GAP = 4          # CDX への問い合わせの間隔（秒）
 CDX_TIMEOUT = 90
+MAX_FAILS_IN_A_ROW = 8   # 続けてこれだけ失敗したら、その回の収集をやめる
 TW_GAP = 0.3         # video.twimg.com への確認の間隔（秒）
 
 KINDS = {
     #          CDX の prefix                                   今回読むページ数 1ページから取る数 保持する最大数
-    "photo": {"prefixes": ["pbs.twimg.com/media/"], "pages": 400, "take": 200, "cap": 60000},
-    "gif":   {"prefixes": ["video.twimg.com/tweet_video/"], "pages": 400, "take": 300, "cap": 40000},
+    "photo": {"prefixes": ["pbs.twimg.com/media/"], "pages": 400, "take": 200, "cap": 60000, "share": 45},
+    "gif":   {"prefixes": ["video.twimg.com/tweet_video/"], "pages": 400, "take": 150, "cap": 40000, "share": 10},
     "video": {"prefixes": ["video.twimg.com/ext_tw_video/", "video.twimg.com/amplify_video/"],
-              "pages": 500, "take": 150, "cap": 25000},
+              "pages": 500, "take": 200, "cap": 25000, "share": 45},
 }
 
 # 2026-11-29 に聞いたページ数（pageSize=1）。ページ数を聞けなかったときの最後の手段
@@ -47,7 +48,9 @@ def get(url, timeout=CDX_TIMEOUT, headers=None, maxbytes=None):
             return r.status, (r.read(maxbytes) if maxbytes else r.read())
     except urllib.error.HTTPError as e:
         return e.code, b""
-    except Exception as e:                  # タイムアウト・接続が切れた など
+    except urllib.error.URLError as e:      # 接続できない・途中で切れた など（理由も残す）
+        return f"URLError({str(e.reason)[:60]})", b""
+    except Exception as e:                  # タイムアウト など
         return type(e).__name__, b""
 
 
@@ -73,6 +76,7 @@ class Cdx:
     def __init__(self, deadline):
         self.deadline = deadline
         self.fails = 0
+        self.stop = None      # これが入ったら、その回の収集をやめる（理由）
         self.stats = {"ok": 0, "fail": 0, "sec": 0.0}
 
     def num_pages(self, prefix, fallback=0):
@@ -94,6 +98,11 @@ class Cdx:
                                     "page": n, "pageSize": 1})
         t0 = time.time()
         s, b = get(f"{CDX}?{q}")
+        if isinstance(s, str) and s.startswith("URLError"):
+            # 接続が切れたとき：少し待って同じページを一度だけ取り直す
+            log(f"    page {n}: {s}, retrying once")
+            time.sleep(10)
+            s, b = get(f"{CDX}?{q}")
         dt = time.time() - t0
         self.stats["sec"] += dt
         if s == 200 and b:
@@ -103,7 +112,14 @@ class Cdx:
         self.stats["fail"] += 1
         self.fails += 1
         log(f"    page {n}: status={s} after {dt:.0f}s")
-        if s in (429, 503, 502, 504) or self.fails >= 3:
+        # 安全装置：「回数が多すぎる」と言われたら、その回はすぐやめる。失敗が続くときも早めに切り上げる
+        if s == 429:
+            self.stop = "429 Too Many Requests"
+            return None
+        if self.fails >= MAX_FAILS_IN_A_ROW:
+            self.stop = f"{self.fails} failures in a row"
+            return None
+        if s in (503, 502, 504) or self.fails >= 3:
             wait = min(300, 30 * self.fails)     # 混んでいる・制限に当たったときは長めに待つ
             log(f"    backing off {wait}s")
             time.sleep(wait)
@@ -310,11 +326,12 @@ def main():
             plan[kind] = {"sizes": sizes, "left": a.pages or cfg["pages"], "new": [], "read": 0, "found": 0}
 
     vstats = {"ok": 0, "ng": 0}
-    # 種類を順番に回して、時間切れでもどれも少しずつ集まるようにする
-    while plan and time.time() < deadline and any(p["left"] > 0 for p in plan.values()):
-        for kind, p in plan.items():
-            if p["left"] <= 0 or time.time() >= deadline:
-                continue
+    # 毎回、種類を "share" の割合で選ぶ（写真 45・GIF 10・動画 45）。
+    # GIF は1ページから多く取れて数が増えすぎるので、読むページを少なめにする
+    while plan and time.time() < deadline and not cdx.stop and any(p["left"] > 0 for p in plan.values()):
+        live = [k for k, p in plan.items() if p["left"] > 0]
+        for kind in random.choices(live, weights=[KINDS[k]["share"] for k in live]):
+            p = plan[kind]
             p["left"] -= 1
             total = sum(n for _, n in p["sizes"])
             r = random.randrange(total)
@@ -338,6 +355,8 @@ def main():
             p["found"] += n_found
             log(f"  {kind} {prefix} page {r}: rows {len(rows)}, distinct {n_found}, kept {len(got)}  (total new {len(p['new'])})")
 
+    if cdx.stop:
+        log(f"STOPPED EARLY: {cdx.stop} (what was collected so far is saved)")
     log(f"cdx: {cdx.stats}, video check: {vstats}")
     for kind, p in plan.items():
         if not p["new"]:
