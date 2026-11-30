@@ -251,20 +251,25 @@ def item_year(kind, it):
 
 
 def merge(kind, old, new, cap):
+    """前回の一覧の順番はそのままにして、新しいものを後ろに足す。
+    順番を毎回並べ替えないのは、コミットの差分を小さくしてリポジトリが大きくなりすぎないようにするため
+    （サイトは一覧から無作為に選ぶので、並び順は関係ない）。"""
     seen, items = set(), []
-    scored = {item_key(kind, it): it for it in old if len(it) >= 3}
-    for it in new + old:                    # 新しく集めたものを優先（NSFW の点数があれば引き継ぐ）
+    for it in old:                          # NSFW の点数もそのまま引き継ぐ
         k = item_key(kind, it)
         if k not in seen:
             seen.add(k)
-            items.append(scored.get(k, it))
+            items.append(it)
+    n_old = len(items)
+    for it in new:
+        k = item_key(kind, it)
+        if k not in seen:
+            seen.add(k)
+            items.append(it)
     if len(items) > cap:
-        # 古い分から無作為に減らす（新しい分は残す）。毎週少しずつ入れ替わる
-        fresh = items[:len(new)]
-        rest = items[len(new):]
-        random.shuffle(rest)
-        items = (fresh + rest)[:cap]
-    random.shuffle(items)
+        # 上限を超えた分は、前回までの分から無作為に減らす（新しい分は残す）。毎回少しずつ入れ替わる
+        drop = set(random.sample(range(n_old), min(n_old, len(items) - cap)))
+        items = [it for i, it in enumerate(items) if i not in drop]
     return items
 
 

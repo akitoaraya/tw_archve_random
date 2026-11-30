@@ -363,7 +363,9 @@ async function pickCandidate(myGen) {
   if (myGen !== gen) return null;
   if (!items.length) {
     const loaded = kinds.every(k => dataInfo[k]);
-    $("loadingText").textContent = loaded ? "この設定に合うものがまだありません" : "ローディング中……";
+    const unscored = nsfwMode !== "show" && kinds.every(k => dataInfo[k] && !dataInfo[k].nsfw);
+    $("loadingText").textContent = !loaded ? "ローディング中……"
+      : unscored ? "NSFW の判定がまだ済んでいません" : "この設定に合うものがまだありません";
     return null;
   }
   for (let tries = 0; tries < 50; tries++) {
@@ -638,7 +640,8 @@ async function paintDataNote() {
   for (const k of ["photo", "gif", "video"]) {
     const list = await listFor(k, mode);
     const d = dataInfo[k];
-    if (d) rows.push(`${{ photo: "Image", gif: "GIF", video: "Video" }[k]} ${list.length.toLocaleString()} 件`);
+    if (d) rows.push(`${{ photo: "Image", gif: "GIF", video: "Video" }[k]} ${list.length.toLocaleString()} 件`
+      + (mode !== "show" && !d.nsfw ? "（判定待ち）" : mode !== "show" && d.nsfw.notYet ? `（未判定 ${d.nsfw.notYet.toLocaleString()} 件）` : ""));
   }
   const u = Object.values(dataInfo).map(d => d.updated).filter(Boolean).sort().pop();
   $("dataNote").textContent = rows.length ? `一覧${mode === "show" ? "" : `（NSFW ${mode === "hide" ? "Hide" : "Only"}）`}：${rows.join(" / ")}（${u ? u.slice(0, 10) : "?"} 更新）` : "一覧を読み込めませんでした。";
