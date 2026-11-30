@@ -22,10 +22,10 @@ TW_GAP = 0.3         # video.twimg.com への確認の間隔（秒）
 
 KINDS = {
     #          CDX の prefix                                   今回読むページ数 1ページから取る数 保持する最大数
-    "photo": {"prefixes": ["pbs.twimg.com/media/"], "pages": 160, "take": 60, "cap": 30000},
-    "gif":   {"prefixes": ["video.twimg.com/tweet_video/"], "pages": 160, "take": 120, "cap": 20000},
+    "photo": {"prefixes": ["pbs.twimg.com/media/"], "pages": 400, "take": 200, "cap": 60000},
+    "gif":   {"prefixes": ["video.twimg.com/tweet_video/"], "pages": 400, "take": 300, "cap": 40000},
     "video": {"prefixes": ["video.twimg.com/ext_tw_video/", "video.twimg.com/amplify_video/"],
-              "pages": 220, "take": 60, "cap": 12000},
+              "pages": 500, "take": 150, "cap": 25000},
 }
 
 # 2026-11-29 に聞いたページ数（pageSize=1）。ページ数を聞けなかったときの最後の手段
