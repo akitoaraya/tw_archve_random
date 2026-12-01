@@ -7,8 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       minutes: { description: "収集の時間の上限（分）", default: "150" }
-      kinds: { description: "photo,gif,video のどれか（空なら判定だけ）", default: "photo,gif,video" }
+      kinds: { description: "photo,gif,video のどれか（none なら Archive からは集めない）", default: "photo,gif,video" }
       classify_minutes: { description: "NSFW 判定の時間の上限（分）", default: "60" }
+      reddit_minutes: { description: "Reddit から Twitter の動画を探す時間の上限（分、0 なら探さない）", default: "20" }
 permissions:
   contents: write
 concurrency:
@@ -21,8 +22,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: collect
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.kinds != '' }}
+        if: ${{ inputs.kinds != 'none' }}
         run: python3 tools/collect.py --minutes "${{ inputs.minutes || '150' }}" --kinds "${{ inputs.kinds || 'photo,gif,video' }}"
+      - name: Twitter videos linked on Reddit
+        if: ${{ (inputs.reddit_minutes || '20') != '0' }}
+        run: python3 tools/reddit_videos.py --minutes "${{ inputs.reddit_minutes || '20' }}"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
