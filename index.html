@@ -250,8 +250,13 @@ const RECENT_MAX = 2000;         // 最近見た ID をこの数まで覚えて�
 const NSFW_KEY = "randomTwitter.nsfw";
 const NSFW_MODES = ["show", "hide", "only"];
 // 点数（0〜100）は GitHub Actions が NSFW.js で付ける（tools/nsfw/classify.mjs）。-1 = 判定できなかった
-const HIDE_MAX = 20;             // Hide：これより低いものだけ
-const ONLY_MIN = 60;             // Only：これ以上のものだけ
+// 項目の形 [timestamp, URL, 性的, 指紋, セクシー]（tools/nsfw/classify.mjs）
+//   性的 = 100 × (Porn + Hentai)、セクシー = 100 × Sexy（水着・露出が多いなど）。NSFW.js InceptionV3
+//   長さが5未満の項目は以前の形式（MobileNetV2、3番目 = 100 × (Porn + Hentai + 0.5 × Sexy)）
+const ONLY_MIN = 70;             // Only：性的がこれ以上（セクシーだけのものは入れない）
+const HIDE_MAX = 15;             // Hide：性的がこれ未満で、
+const HIDE_SEXY_MAX = 30;        //       セクシーもこれ未満
+const OLD_HIDE_MAX = 20;         // 以前の形式の項目：Hide はこれ未満。Only には入れない（誤判定が多かったため）
 const FP_KEY = "randomTwitter.recentFp", FP_MAX = 3000, FP_NEAR = 4;
 const MEDIA_KEY = "randomTwitter.media", VOLUME_KEY = "randomTwitter.volume", RECENT_KEY = "randomTwitter.recent";
 const MEDIAS = ["mix", "image", "gif", "video"];
@@ -333,9 +338,13 @@ function loadData(kind) {
 
 // NSFW の設定に合う項目だけ（種類と設定ごとに一度だけ作る）
 const filtered = {};
-const nsfwOk = (it, mode = nsfwMode) => mode === "show" ? true
-  : mode === "hide" ? typeof it[2] === "number" && it[2] >= 0 && it[2] < HIDE_MAX
-  : typeof it[2] === "number" && it[2] >= ONLY_MIN;
+const nsfwOk = (it, mode = nsfwMode) => {
+  if (mode === "show") return true;
+  const sex = it[2], v2 = it.length >= 5;
+  if (typeof sex !== "number" || sex < 0) return false;      // 未判定・判定できない
+  if (mode === "only") return v2 && sex >= ONLY_MIN;
+  return v2 ? sex < HIDE_MAX && it[4] >= 0 && it[4] < HIDE_SEXY_MAX : sex < OLD_HIDE_MAX;
+};
 async function listFor(kind, mode = nsfwMode) {
   const items = await loadData(kind);
   const k = kind + "|" + mode;
