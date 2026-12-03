@@ -35,6 +35,12 @@ const MODEL = "InceptionV3", SIZE = 299;
 const CONCURRENCY = 4;
 const PHOTO_RE = /^media\/([A-Za-z0-9_-]{15})(?:\.(jpe?g|png|webp)(?::[a-z]+)?|\?(?:.*&)?format=(jpe?g|png|webp)(?:&.*)?)$/i;
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+// 動画の判定中に、ネイティブのメモリ破損（"corrupted size vs. prev_size"）で落ちたことがある。
+// sharp のキャッシュと並列処理を切り、画像の変換と判定は一度に1つずつにする（通信と ffmpeg は並べたまま）
+sharp.cache(false);
+sharp.concurrency(1);
+let lock = Promise.resolve();
+const oneAtATime = (fn) => { const r = lock.then(fn, fn); lock = r.catch(() => {}); return r; };
 
 async function fetchBytes(url) {
   try {
@@ -129,14 +135,14 @@ async function classifyKind(kind, kindDeadline) {
       const it = todo[i++];
       const imgs = await imagesOf(kind, it);
       const scores = [];
-      for (const b of imgs) { const v = await score(b); if (v) scores.push(v); }
-      const fp = it.length >= 4 && it[3] ? it[3] : (imgs.length ? await dhash(imgs[0]) : "");
+      for (const b of imgs) { const v = await oneAtATime(() => score(b)); if (v) scores.push(v); }
+      const fp = it.length >= 4 && it[3] ? it[3] : (imgs.length ? await oneAtATime(() => dhash(imgs[0])) : "");
       // 以前の形式で判定済みのものが今回たまたま取れなかったときは、そのまま残して次回に回す
       if (!scores.length && it.length >= 3) { if (fp && !it[3]) it[3] = fp; continue; }
       it.length = 2;
       if (scores.length) it.push(middle(scores.map(v => v[0])), fp, middle(scores.map(v => v[1])));
       else it.push(-1, fp, -1);
-      if (++done % 500 === 0) console.log(`  ${kind}: ${done}/${todo.length}`);
+      if (++done % 500 === 0) { console.log(`  ${kind}: ${done}/${todo.length}`); write(file, doc); }  // 途中で落ちても続きからできるように
       await sleep(50);
     }
   };
@@ -152,9 +158,13 @@ async function classifyKind(kind, kindDeadline) {
   doc.nsfw = { model: `nsfwjs 4.4.0 ${MODEL}`, formula: "[2] = 100*(Porn+Hentai), [4] = 100*Sexy; video: middle of 3 frames",
     scored: v2.length - unknown, unknown, notYet: doc.items.length - v2.length, histogram20: hist };
   console.log(`  ${kind}: this run ${done}, scored ${v2.length - unknown}, unknown ${unknown}, not yet ${doc.items.length - v2.length}, sexual histogram(0-19,20-39,…) ${hist.join(" ")}, fingerprints ${fp.length} (distinct ${new Set(fp).size})`);
+  write(file, doc);
+  return done;
+}
+
+function write(file, doc) {
   writeFileSync(file + ".tmp", JSON.stringify(doc));
   renameSync(file + ".tmp", file);
-  return done;
 }
 
 model = await nsfw.load(MODEL, { size: SIZE });

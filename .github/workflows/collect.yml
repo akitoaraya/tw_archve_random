@@ -36,8 +36,16 @@ jobs:
         run: |
           command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
           npm ci --prefix tools/nsfw --no-audit --no-fund
-          node tools/nsfw/classify.mjs --minutes "${{ inputs.classify_minutes || '60' }}"
+          # 途中で落ちても、判定済みの分は書き込まれている。残り時間があれば続きから（3回まで）
+          end=$(( $(date +%s) + ${{ inputs.classify_minutes || '60' }} * 60 ))
+          for i in 1 2 3; do
+            left=$(( (end - $(date +%s)) / 60 ))
+            [ "$left" -ge 2 ] || break
+            node tools/nsfw/classify.mjs --minutes "$left" && break
+            echo "classify exited with $?, retrying"
+          done
       - name: commit data
+        if: ${{ !cancelled() }}      # 前の手順が失敗しても、集めた分・判定した分は残す
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
