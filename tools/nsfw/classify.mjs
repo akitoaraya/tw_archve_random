@@ -51,15 +51,23 @@ async function fetchBytes(url) {
   } catch { return null; }
 }
 
-// ffmpeg で1コマを PNG として取り出す（ファイルには書かない）
+// ffmpeg で1コマを取り出し、ffmpeg の中で 299×299 の RGB の生データにする（ファイルには書かない）。
+// 以前は PNG にして sharp で読んでいたが、動画の判定中にネイティブのメモリ破損
+// （"corrupted size vs. prev_size"）で何度も落ちたので、動画のコマは sharp を通さない。
+// ffmpeg が正常に終わり、ちょうどの大きさのデータが来たときだけ使う（途中で切れたものは捨てる）
+const RAW_BYTES = SIZE * SIZE * 3;
 function frame(url, sec) {
   return new Promise((resolve) => {
     const p = spawn("ffmpeg", ["-loglevel", "error", "-user_agent", UA, "-ss", String(sec), "-i", url,
-      "-frames:v", "1", "-vf", "scale=256:-2", "-f", "image2pipe", "-vcodec", "png", "-"], { stdio: ["ignore", "pipe", "ignore"] });
+      "-frames:v", "1", "-vf", `scale=${SIZE}:${SIZE}`, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], { stdio: ["ignore", "pipe", "ignore"] });
     const chunks = [];
     const t = setTimeout(() => p.kill("SIGKILL"), 40000);
     p.stdout.on("data", (c) => chunks.push(c));
-    p.on("close", () => { clearTimeout(t); const b = Buffer.concat(chunks); resolve(b.length > 100 ? b : null); });
+    p.on("close", (code) => {
+      clearTimeout(t);
+      const b = Buffer.concat(chunks);
+      resolve(code === 0 && b.length === RAW_BYTES ? { raw: b } : null);
+    });
     p.on("error", () => { clearTimeout(t); resolve(null); });
   });
 }
@@ -89,11 +97,17 @@ async function imagesOf(kind, it) {
 
 let model;
 // 1枚の画像 → [性的, セクシー]（0〜100）。読めなければ null
-async function score(buf) {
+async function score(img) {
   try {
-    const { data, info } = await sharp(buf, { animated: false }).removeAlpha()
-      .resize(SIZE, SIZE, { fit: "fill" }).raw().toBuffer({ resolveWithObject: true });
-    const x = tf.tensor3d(new Uint8Array(data), [info.height, info.width, 3]);
+    let data, h = SIZE, w = SIZE;
+    if (img.raw) data = img.raw;
+    else {
+      const r = await sharp(img, { animated: false }).removeAlpha().toColorspace("srgb")
+        .resize(SIZE, SIZE, { fit: "fill" }).raw().toBuffer({ resolveWithObject: true });
+      if (r.info.channels !== 3) return null;
+      data = r.data; h = r.info.height; w = r.info.width;
+    }
+    const x = tf.tensor3d(new Uint8Array(data), [h, w, 3]);
     try {
       const p = Object.fromEntries((await model.classify(x, 5)).map(c => [c.className, c.probability]));
       return [Math.round(100 * Math.min(1, (p.Porn || 0) + (p.Hentai || 0))), Math.round(100 * (p.Sexy || 0))];
@@ -107,9 +121,20 @@ function middle(values) {
   return Math.round(v.reduce((a, b) => a + b, 0) / v.length);
 }
 
-async function dhash(buf) {
+// 生データ（299×299 の RGB）から 9×8 の白黒画像を作る（区画ごとの平均）
+function grayRaw(raw) {
+  const px = new Float64Array(72), n = new Float64Array(72);
+  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+    const k = Math.floor(y * 8 / SIZE) * 9 + Math.floor(x * 9 / SIZE), o = (y * SIZE + x) * 3;
+    px[k] += 0.299 * raw[o] + 0.587 * raw[o + 1] + 0.114 * raw[o + 2]; n[k]++;
+  }
+  return px.map((v, k) => v / n[k]);
+}
+
+async function dhash(img) {
   try {
-    const px = await sharp(buf, { animated: false }).grayscale().resize(9, 8, { fit: "fill" }).raw().toBuffer();
+    const px = img.raw ? grayRaw(img.raw)
+      : await sharp(img, { animated: false }).grayscale().resize(9, 8, { fit: "fill" }).raw().toBuffer();
     let h = "";
     for (let y = 0; y < 8; y++) {
       let v = 0;
